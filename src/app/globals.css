@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #f6f7f4;
+    color: #0b1316;
+    font-family: ui-sans-serif, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  html.dark body {
+    background-color: #080d0c;
+    color: #f1f5f4;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* WCAG 2.2 SC 2.4.7 & 2.4.11: Consistent, high-contrast keyboard focus indicator */
+  :focus-visible {
+    outline: 2.5px solid #064e3b;
+    outline-offset: 2px;
+  }
+
+  html.dark :focus-visible {
+    outline: 2.5px solid #34d399;
+    outline-offset: 2px;
+  }
+}
+
+.studio-canvas {
+  background-color: #f6f7f4;
+  background-image:
+    radial-gradient(960px 460px at 88% -10%, rgba(6, 78, 59, 0.07), transparent 62%),
+    radial-gradient(720px 380px at 8% 4%, rgba(15, 23, 42, 0.035), transparent 58%);
+}
+
+html.dark .studio-canvas {
+  background-color: #080d0c;
+  background-image:
+    radial-gradient(960px 460px at 88% -10%, rgba(16, 185, 129, 0.12), transparent 62%),
+    radial-gradient(720px 380px at 8% 4%, rgba(52, 211, 153, 0.06), transparent 58%);
+}
+
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+}
+
+.studio-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e6e1;
+  box-shadow:
+    0 1px 2px rgba(11, 19, 22, 0.04),
+    0 18px 40px -24px rgba(11, 19, 22, 0.12);
+}
+
+html.dark .studio-card {
+  background-color: #101917;
+  border: 1px solid #1f2e2a;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 18px 40px -24px rgba(0, 0, 0, 0.7);
+}
+
+.display-heading {
+  font-family: ui-sans-serif, "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.font-editorial {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes studioReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-studio-in {
+    animation: studioReveal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-studio-delay {
+    animation: studioReveal 260ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  html.dark,
+  body,
+  html.dark body,
+  .studio-canvas,
+  .paper-grain {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .studio-card,
+  html.dark .studio-card {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+
+  body.print-poster-only .report-non-poster {
+    display: none !important;
+  }
+}
