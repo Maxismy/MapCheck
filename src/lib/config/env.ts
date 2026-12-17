@@ -1,24 +1,110 @@
+import { z } from 'zod';
+
 export interface AppRuntimeConfig {
   nodeEnv: string;
   useMockDataFlag: boolean;
   googlePlacesApiKey?: string;
   upstashRedisRestUrl?: string;
   upstashRedisRestToken?: string;
+  rateLimitSecretConfigured: boolean;
+}
+
+const RuntimeEnvSchema = z
+  .object({
+    NODE_ENV: z.string().optional(),
+    USE_MOCK_DATA: z
+      .string()
+      .optional()
+      .transform((val) => (val === 'false' ? 'false' : 'true'))
+      .pipe(z.enum(['true', 'false'])),
+    GOOGLE_PLACES_API_KEY: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    UPSTASH_REDIS_REST_URL: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    UPSTASH_REDIS_REST_TOKEN: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    RATE_LIMIT_SECRET: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+  })
+  .refine(
+    (e) =>
+      e.USE_MOCK_DATA === 'true' ||
+      (typeof e.GOOGLE_PLACES_API_KEY === 'string' && e.GOOGLE_PLACES_API_KEY.length >= 20),
+    'Live mode (USE_MOCK_DATA=false) requires a valid GOOGLE_PLACES_API_KEY (>= 20 chars).',
+  )
+  .refine(
+    (e) =>
+      !(e.UPSTASH_REDIS_REST_URL && e.UPSTASH_REDIS_REST_TOKEN) ||
+      (typeof e.RATE_LIMIT_SECRET === 'string' && e.RATE_LIMIT_SECRET.length >= 32),
+    'Distributed Upstash rate limiting requires a dedicated RATE_LIMIT_SECRET (>= 32 chars).',
+  );
+
+export function parseAndValidateRuntimeEnv(): AppRuntimeConfig {
+  const parsed = RuntimeEnvSchema.parse({
+    NODE_ENV: process.env.NODE_ENV,
+    USE_MOCK_DATA: process.env.USE_MOCK_DATA,
+    GOOGLE_PLACES_API_KEY: process.env.GOOGLE_PLACES_API_KEY,
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET,
+  });
+
+  return {
+    nodeEnv: parsed.NODE_ENV || 'development',
+    useMockDataFlag: parsed.USE_MOCK_DATA !== 'false',
+    googlePlacesApiKey: parsed.GOOGLE_PLACES_API_KEY,
+    upstashRedisRestUrl: parsed.UPSTASH_REDIS_REST_URL,
+    upstashRedisRestToken: parsed.UPSTASH_REDIS_REST_TOKEN,
+    rateLimitSecretConfigured: Boolean(
+      parsed.RATE_LIMIT_SECRET && parsed.RATE_LIMIT_SECRET.length >= 32,
+    ),
+  };
 }
 
 export function getRuntimeConfig(): AppRuntimeConfig {
-  const googlePlacesApiKey = process.env.GOOGLE_PLACES_API_KEY?.trim() || undefined;
-  const upstashRedisRestUrl =
-    process.env.UPSTASH_REDIS_REST_URL?.trim() || undefined;
-  const upstashRedisRestToken =
-    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || undefined;
+  const parsed = RuntimeEnvSchema.safeParse({
+    NODE_ENV: process.env.NODE_ENV,
+    USE_MOCK_DATA: process.env.USE_MOCK_DATA,
+    GOOGLE_PLACES_API_KEY: process.env.GOOGLE_PLACES_API_KEY,
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET,
+  });
 
+  if (parsed.success) {
+    return {
+      nodeEnv: parsed.data.NODE_ENV || 'development',
+      useMockDataFlag: parsed.data.USE_MOCK_DATA !== 'false',
+      googlePlacesApiKey: parsed.data.GOOGLE_PLACES_API_KEY,
+      upstashRedisRestUrl: parsed.data.UPSTASH_REDIS_REST_URL,
+      upstashRedisRestToken: parsed.data.UPSTASH_REDIS_REST_TOKEN,
+      rateLimitSecretConfigured: Boolean(
+        parsed.data.RATE_LIMIT_SECRET && parsed.data.RATE_LIMIT_SECRET.length >= 32,
+      ),
+    };
+  }
+
+  // Fallback safely to mock mode when live env validation fails (never silently enable live with bad config)
+  const rawSecret = process.env.RATE_LIMIT_SECRET?.trim();
   return {
     nodeEnv: process.env.NODE_ENV || 'development',
-    useMockDataFlag: process.env.USE_MOCK_DATA !== 'false',
-    googlePlacesApiKey,
-    upstashRedisRestUrl,
-    upstashRedisRestToken,
+    useMockDataFlag: true,
+    googlePlacesApiKey: undefined,
+    upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || undefined,
+    upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || undefined,
+    rateLimitSecretConfigured: Boolean(rawSecret && rawSecret.length >= 32),
   };
 }
 

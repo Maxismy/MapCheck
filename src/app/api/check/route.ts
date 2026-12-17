@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { generateVisibilityReport } from '@/lib/audit/report';
+import { buildVisibilityReportFromResolved } from '@/lib/audit/report';
 import { isLivePlacesEnabled } from '@/lib/config/env';
-import { LinkResolutionError } from '@/lib/maps/link-resolver';
+import { LANG_CODES } from '@/lib/content/i18n-types';
+import {
+  LinkResolutionError,
+  resolveListingInput,
+} from '@/lib/maps/link-resolver';
 import { createRequestId, logEvent } from '@/lib/observability/logger';
 import { ProviderError } from '@/lib/providers/types';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkRateLimit, hashClientIp } from '@/lib/security/rate-limit';
+import {
+  extractPlatformClientIp,
+  readBoundedJsonBody,
+  sanitizeCampaignRef,
+} from '@/lib/security/request-helpers';
+
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
+const MAX_CONTENT_LENGTH_BYTES = 8192;
 
 const CheckRequestSchema = z.object({
   input: z
@@ -14,27 +28,25 @@ const CheckRequestSchema = z.object({
     })
     .max(2000, 'Input is too long. Please paste only the Google Maps link.'),
   forceMock: z.boolean().optional(),
+  lang: z.enum(LANG_CODES).optional(),
+  ref: z.string().trim().max(40).optional(),
 });
 
 export async function POST(request: NextRequest) {
   const requestId = createRequestId();
   const startedAt = Date.now();
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'local';
+  const ipHash = hashClientIp(extractPlatformClientIp(request));
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON request body.' },
-      { status: 400, headers: { 'X-Request-Id': requestId } },
-    );
+  const bodyResult = await readBoundedJsonBody(
+    request,
+    MAX_CONTENT_LENGTH_BYTES,
+    requestId,
+  );
+  if (!bodyResult.ok) {
+    return bodyResult.response;
   }
 
-  const parsed = CheckRequestSchema.safeParse(rawBody);
+  const parsed = CheckRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     const firstMessage =
       parsed.error.issues[0]?.message ||
@@ -45,25 +57,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { input, forceMock = false } = parsed.data;
-  const liveMode = isLivePlacesEnabled(forceMock);
+  const { input, forceMock = false, lang, ref } = parsed.data;
+  const campaignRef = sanitizeCampaignRef(ref);
 
-  const limit = liveMode
-    ? await checkRateLimit(`live:${ip}`, 10, 60 * 60 * 1000)
-    : await checkRateLimit(`demo:${ip}`, 60, 60 * 1000);
-
-  if (!limit.allowed) {
-    logEvent('warn', 'check_rate_limited', { requestId, liveMode });
+  // Cheap burst limit covers parsing & demo requests so failed typos don't burn live Google quota
+  const burstLimit = await checkRateLimit(`burst:${ipHash}`, 60, 60 * 1000);
+  if (!burstLimit.allowed) {
+    logEvent('warn', 'check_rate_limited', { requestId, tier: 'burst' });
     return NextResponse.json(
-      {
-        error: liveMode
-          ? `You have checked several listings recently. Please wait about ${Math.ceil(limit.retryAfterSeconds / 60)} minute(s) and try again.`
-          : 'Too many requests in a short time. Please wait a few seconds and try again.',
-      },
+      { error: 'Too many requests in a short time. Please wait a few seconds and try again.' },
       {
         status: 429,
         headers: {
-          'Retry-After': String(limit.retryAfterSeconds),
+          'Retry-After': String(burstLimit.retryAfterSeconds),
           'X-Request-Id': requestId,
         },
       },
@@ -71,7 +77,36 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await generateVisibilityReport(input, { forceMock });
+    const resolved = await resolveListingInput(input, { allowNetwork: true });
+
+    // Restrict client forceMock ONLY to built-in demo presets
+    const allowMockOverride =
+      Boolean(forceMock) && resolved.resolutionMethod === 'mock_preset';
+    const liveMode = isLivePlacesEnabled(allowMockOverride);
+
+    if (liveMode) {
+      // Charge expensive Google quota ONLY after URL resolution/validation succeeds
+      const liveLimit = await checkRateLimit(`live:${ipHash}`, 10, 60 * 60 * 1000, 3);
+      if (!liveLimit.allowed) {
+        logEvent('warn', 'check_rate_limited', { requestId, tier: 'live' });
+        return NextResponse.json(
+          {
+            error: `You have checked several listings recently. Please wait about ${Math.ceil(liveLimit.retryAfterSeconds / 60)} minute(s) and try again.`,
+          },
+          {
+            status: 429,
+            headers: {
+              'Retry-After': String(liveLimit.retryAfterSeconds),
+              'X-Request-Id': requestId,
+            },
+          },
+        );
+      }
+    }
+
+    const result = await buildVisibilityReportFromResolved(resolved, {
+      forceMock: allowMockOverride,
+    });
     logEvent('info', 'check_completed', {
       requestId,
       durationMs: Date.now() - startedAt,
@@ -79,6 +114,9 @@ export async function POST(request: NextRequest) {
       resolutionMethod: result.resolved.resolutionMethod,
       categoryBucket: result.report.categoryBucket,
       score: result.report.overallScore,
+      scoringVersion: result.report.scoringVersion,
+      ...(lang ? { lang } : {}),
+      ...(campaignRef ? { campaignRef } : {}),
     });
 
     return NextResponse.json(result, {
@@ -116,6 +154,9 @@ export async function POST(request: NextRequest) {
     logEvent('error', 'check_unexpected_error', {
       requestId,
       durationMs: Date.now() - startedAt,
+      errorName: err instanceof Error ? err.name : 'UnknownError',
+      errorMessage:
+        err instanceof Error ? err.message.slice(0, 200) : 'Unexpected failure',
     });
     return NextResponse.json(
       {

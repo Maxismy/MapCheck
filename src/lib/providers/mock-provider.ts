@@ -1,5 +1,5 @@
 import type { CompetitorSummary, PlaceListing, ResolvedMapsLink } from '@/types';
-import type { PlacesDataProvider } from './types';
+import { ProviderError, type PlacesDataProvider } from './types';
 
 interface MockBundle {
   listing: PlaceListing;
@@ -32,17 +32,32 @@ const MOCK_BUNDLES: Record<string, MockBundle> = {
       rating: 4.1,
       userRatingCount: 34,
       reviews: [
-        { rating: 5, publishTime: daysAgoIso(14), relativePublishTimeDescription: '2 weeks ago' },
-        { rating: 4, publishTime: daysAgoIso(45), relativePublishTimeDescription: 'a month ago' },
-        { rating: 3, publishTime: daysAgoIso(120), relativePublishTimeDescription: '4 months ago' },
+        {
+          rating: 5,
+          publishTime: daysAgoIso(14),
+          relativePublishTimeDescription: '2 weeks ago',
+          text: 'Great masala chai and crispy bun maska. Quick evening service near the corner.',
+        },
+        {
+          rating: 4,
+          publishTime: daysAgoIso(45),
+          relativePublishTimeDescription: 'a month ago',
+          text: 'Good ginger tea and samosas, though seating gets crowded after 6 PM.',
+        },
+        {
+          rating: 3,
+          publishTime: daysAgoIso(120),
+          relativePublishTimeDescription: '4 months ago',
+          text: 'Taste is nice, could improve menu clarity and parking near the shop.',
+        },
       ],
     },
     competitors: [
-      { placeId: 'c1', displayName: 'Tea Villa & Bites', rating: 4.4, userRatingCount: 112 },
-      { placeId: 'c2', displayName: 'Namma Chai Point', rating: 4.3, userRatingCount: 86 },
-      { placeId: 'c3', displayName: 'Indiranagar Filter Coffee', rating: 4.5, userRatingCount: 210 },
-      { placeId: 'c4', displayName: 'Hot Kettle Cafe', rating: 4.0, userRatingCount: 54 },
-      { placeId: 'c5', displayName: 'Bistro Tapri', rating: 4.2, userRatingCount: 68 },
+      { placeId: 'c1', displayName: 'Tea Villa & Bites', categoryLabel: 'Cafe', rating: 4.4, userRatingCount: 112 },
+      { placeId: 'c2', displayName: 'Namma Chai Point', categoryLabel: 'Tea House', rating: 4.3, userRatingCount: 86 },
+      { placeId: 'c3', displayName: 'Indiranagar Filter Coffee', categoryLabel: 'Coffee Shop', rating: 4.5, userRatingCount: 210 },
+      { placeId: 'c4', displayName: 'Hot Kettle Cafe', categoryLabel: 'Cafe', rating: 4.0, userRatingCount: 54 },
+      { placeId: 'c5', displayName: 'Bistro Tapri', categoryLabel: 'Tea & Snacks Cafe', rating: 4.2, userRatingCount: 68 },
     ],
   },
 
@@ -63,16 +78,26 @@ const MOCK_BUNDLES: Record<string, MockBundle> = {
       rating: 3.7,
       userRatingCount: 9,
       reviews: [
-        { rating: 4, publishTime: daysAgoIso(140), relativePublishTimeDescription: '5 months ago' },
-        { rating: 3, publishTime: daysAgoIso(210), relativePublishTimeDescription: '7 months ago' },
+        {
+          rating: 4,
+          publishTime: daysAgoIso(140),
+          relativePublishTimeDescription: '5 months ago',
+          text: 'Daily essentials and fresh milk are stocked every morning. Helpful owner.',
+        },
+        {
+          rating: 3,
+          publishTime: daysAgoIso(210),
+          relativePublishTimeDescription: '7 months ago',
+          text: 'Good neighbourhood kirana store, wish opening hours were updated on Maps.',
+        },
       ],
     },
     competitors: [
-      { placeId: 'k1', displayName: 'Mahalaxmi Super Market', rating: 4.2, userRatingCount: 74 },
-      { placeId: 'k2', displayName: 'Daily Needs Kirana', rating: 4.1, userRatingCount: 42 },
-      { placeId: 'k3', displayName: 'Patel Provision Store', rating: 4.3, userRatingCount: 51 },
-      { placeId: 'k4', displayName: 'Annapurna Mart', rating: 4.0, userRatingCount: 38 },
-      { placeId: 'k5', displayName: 'Sai Krupa General Store', rating: 4.4, userRatingCount: 63 },
+      { placeId: 'k1', displayName: 'Mahalaxmi Super Market', categoryLabel: 'Supermarket', rating: 4.2, userRatingCount: 74 },
+      { placeId: 'k2', displayName: 'Daily Needs Kirana', categoryLabel: 'Grocery Store', rating: 4.1, userRatingCount: 42 },
+      { placeId: 'k3', displayName: 'Patel Provision Store', categoryLabel: 'Indian Grocery Store', rating: 4.3, userRatingCount: 51 },
+      { placeId: 'k4', displayName: 'Annapurna Mart', categoryLabel: 'Convenience Store', rating: 4.0, userRatingCount: 38 },
+      { placeId: 'k5', displayName: 'Sai Krupa General Store', categoryLabel: 'General Store', rating: 4.4, userRatingCount: 63 },
     ],
   },
 
@@ -100,17 +125,32 @@ const MOCK_BUNDLES: Record<string, MockBundle> = {
       rating: 4.4,
       userRatingCount: 58,
       reviews: [
-        { rating: 5, publishTime: daysAgoIso(19), relativePublishTimeDescription: '3 weeks ago' },
-        { rating: 4, publishTime: daysAgoIso(55), relativePublishTimeDescription: '2 months ago' },
-        { rating: 5, publishTime: daysAgoIso(80), relativePublishTimeDescription: '3 months ago' },
+        {
+          rating: 5,
+          publishTime: daysAgoIso(19),
+          relativePublishTimeDescription: '3 weeks ago',
+          text: 'Well-maintained gated society with clean garden area and polite security staff.',
+        },
+        {
+          rating: 4,
+          publishTime: daysAgoIso(55),
+          relativePublishTimeDescription: '2 months ago',
+          text: 'Peaceful residential complex near schools and Pokhran Road.',
+        },
+        {
+          rating: 5,
+          publishTime: daysAgoIso(80),
+          relativePublishTimeDescription: '3 months ago',
+          text: 'Easy visitor entry and clear wing signage inside the compound.',
+        },
       ],
     },
     competitors: [
-      { placeId: 's1', displayName: 'Hillside Towers CHS', rating: 4.2, userRatingCount: 44 },
-      { placeId: 's2', displayName: 'Vasant Vihar Enclave', rating: 4.3, userRatingCount: 51 },
-      { placeId: 's3', displayName: 'Neelkanth Woods Society', rating: 4.5, userRatingCount: 79 },
-      { placeId: 's4', displayName: 'Emerald Park CHS', rating: 4.1, userRatingCount: 33 },
-      { placeId: 's5', displayName: 'Oakwood Apartments', rating: 4.3, userRatingCount: 47 },
+      { placeId: 's1', displayName: 'Hillside Towers CHS', categoryLabel: 'Housing Complex', rating: 4.2, userRatingCount: 44 },
+      { placeId: 's2', displayName: 'Vasant Vihar Enclave', categoryLabel: 'Apartment Complex', rating: 4.3, userRatingCount: 51 },
+      { placeId: 's3', displayName: 'Neelkanth Woods Society', categoryLabel: 'Housing Society', rating: 4.5, userRatingCount: 79 },
+      { placeId: 's4', displayName: 'Emerald Park CHS', categoryLabel: 'Housing Complex', rating: 4.1, userRatingCount: 33 },
+      { placeId: 's5', displayName: 'Oakwood Apartments', categoryLabel: 'Apartment Building', rating: 4.3, userRatingCount: 47 },
     ],
   },
 
@@ -132,17 +172,32 @@ const MOCK_BUNDLES: Record<string, MockBundle> = {
       rating: 4.7,
       userRatingCount: 195,
       reviews: [
-        { rating: 5, publishTime: daysAgoIso(4), relativePublishTimeDescription: '4 days ago' },
-        { rating: 5, publishTime: daysAgoIso(16), relativePublishTimeDescription: '2 weeks ago' },
-        { rating: 4, publishTime: daysAgoIso(32), relativePublishTimeDescription: 'a month ago' },
+        {
+          rating: 5,
+          publishTime: daysAgoIso(4),
+          relativePublishTimeDescription: '4 days ago',
+          text: 'Very hygienic studio and skilled stylists. Always on time for appointments.',
+        },
+        {
+          rating: 5,
+          publishTime: daysAgoIso(16),
+          relativePublishTimeDescription: '2 weeks ago',
+          text: 'Clean ambience, transparent pricing, and great haircut suggestion.',
+        },
+        {
+          rating: 4,
+          publishTime: daysAgoIso(32),
+          relativePublishTimeDescription: 'a month ago',
+          text: 'Friendly staff and relaxing head massage. Recommended on weekends with booking.',
+        },
       ],
     },
     competitors: [
-      { placeId: 'b1', displayName: 'Looks Unisex Salon', rating: 4.5, userRatingCount: 140 },
-      { placeId: 'b2', displayName: 'Jaipur Style Lounge', rating: 4.3, userRatingCount: 88 },
-      { placeId: 'b3', displayName: 'Trendz Hair Studio', rating: 4.4, userRatingCount: 112 },
-      { placeId: 'b4', displayName: 'Crown Cutters', rating: 4.1, userRatingCount: 64 },
-      { placeId: 'b5', displayName: 'Glamour Touch Salon', rating: 4.6, userRatingCount: 155 },
+      { placeId: 'b1', displayName: 'Looks Unisex Salon', categoryLabel: 'Hair Salon', rating: 4.5, userRatingCount: 140 },
+      { placeId: 'b2', displayName: 'Jaipur Style Lounge', categoryLabel: 'Beauty Salon', rating: 4.3, userRatingCount: 88 },
+      { placeId: 'b3', displayName: 'Trendz Hair Studio', categoryLabel: 'Hair Salon', rating: 4.4, userRatingCount: 112 },
+      { placeId: 'b4', displayName: 'Crown Cutters', categoryLabel: 'Barber Shop', rating: 4.1, userRatingCount: 64 },
+      { placeId: 'b5', displayName: 'Glamour Touch Salon', categoryLabel: 'Beauty Salon', rating: 4.6, userRatingCount: 155 },
     ],
   },
 };
@@ -174,48 +229,17 @@ export const MOCK_SAMPLE_PRESETS = [
   },
 ] as const;
 
-function buildCustomPreview(
-  bundleKey: keyof typeof MOCK_BUNDLES,
-  resolved: ResolvedMapsLink,
-): MockBundle {
-  const base = MOCK_BUNDLES[bundleKey];
-  return {
-    ...base,
-    listing: {
-      ...base.listing,
-      placeId: resolved.placeId || `mock_custom_${bundleKey}`,
-      displayName: resolved.queryText || base.listing.displayName,
-      formattedAddress:
-        'Simulated preview — add GOOGLE_PLACES_API_KEY in .env.local for live address, photos & reviews',
-    },
-  };
-}
-
 export class MockDataProvider implements PlacesDataProvider {
   readonly source = 'mock' as const;
 
   async resolveListingAndCompetitors(resolved: ResolvedMapsLink): Promise<MockBundle> {
     if (resolved.placeId && MOCK_BUNDLES[resolved.placeId]) {
-      return MOCK_BUNDLES[resolved.placeId];
+      return structuredClone(MOCK_BUNDLES[resolved.placeId]);
     }
 
-    const queryLower = (resolved.queryText || '').toLowerCase();
-    if (
-      /\b(society|chs|residency|apartment|apartments|enclave|towers|nest|villa|homes|complex)\b/.test(
-        queryLower,
-      )
-    ) {
-      return buildCustomPreview('mock_demo-society', resolved);
-    }
-
-    if (/\b(salon|spa|parlour|barber|grooming|beauty)\b/.test(queryLower)) {
-      return buildCustomPreview('mock_demo-salon', resolved);
-    }
-
-    if (/\b(kirana|store|mart|provision|supermarket|shop|hardware|pharmacy)\b/.test(queryLower)) {
-      return buildCustomPreview('mock_demo-kirana', resolved);
-    }
-
-    return buildCustomPreview('mock_demo-chai', resolved);
+    throw new ProviderError(
+      "Live lookups aren't switched on yet — choose one of the demo presets below or configure GOOGLE_PLACES_API_KEY.",
+      503,
+    );
   }
 }

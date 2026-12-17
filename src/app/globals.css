@@ -16,7 +16,18 @@
   body {
     background-color: #f6f7f4;
     color: #0b1316;
-    font-family: ui-sans-serif, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family:
+      var(--font-noto-sans),
+      var(--font-noto-devanagari),
+      var(--font-noto-tamil),
+      var(--font-noto-telugu),
+      var(--font-noto-kannada),
+      ui-sans-serif,
+      "Segoe UI Variable Text",
+      "Segoe UI",
+      system-ui,
+      -apple-system,
+      sans-serif;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
@@ -128,6 +139,11 @@ html.dark .studio-card {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
   html,
   html.dark,
   body,
@@ -138,6 +154,8 @@ html.dark .studio-card {
     background-image: none !important;
     color: #000000 !important;
     padding-bottom: 0 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .studio-card,
@@ -156,7 +174,13 @@ html.dark .studio-card {
     break-inside: avoid;
   }
 
-  body.print-poster-only .report-non-poster {
+  body.print-poster-only .report-non-poster,
+  body.print-poster-only .print-kit-section {
+    display: none !important;
+  }
+
+  body.print-kit-only .report-non-poster,
+  body.print-kit-only .print-poster-section {
     display: none !important;
   }
 }

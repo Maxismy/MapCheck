@@ -1,4 +1,38 @@
+import crypto from 'node:crypto';
+import { logEvent } from '@/lib/observability/logger';
 import { getRuntimeConfig, isUpstashConfigured } from '../config/env';
+
+const EPHEMERAL_HMAC_SECRET = crypto.randomBytes(32).toString('hex');
+let warnedMissingSecret = false;
+
+function getRateLimitHmacSecret(): string {
+  const configured = process.env.RATE_LIMIT_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+
+  if (!warnedMissingSecret && isUpstashConfigured()) {
+    warnedMissingSecret = true;
+    logEvent('warn', 'rate_limit_secret_missing', {
+      note: 'Set dedicated RATE_LIMIT_SECRET (32+ chars) so multi-instance Upstash hashes stay consistent.',
+    });
+  }
+
+  return EPHEMERAL_HMAC_SECRET;
+}
+
+export function isRateLimitSecretConfigured(): boolean {
+  const configured = process.env.RATE_LIMIT_SECRET?.trim();
+  return Boolean(configured && configured.length >= 16);
+}
+
+export function hashClientIp(rawIp: string): string {
+  return crypto
+    .createHmac('sha256', getRateLimitHmacSecret())
+    .update(rawIp.trim() || 'unknown')
+    .digest('hex')
+    .slice(0, 16);
+}
 
 interface WindowEntry {
   count: number;
@@ -23,7 +57,7 @@ function pruneExpiredBuckets(now: number): void {
 }
 
 /**
- * Memory-bounded sliding-window rate limiter for local/single-instance use.
+ * Memory-bounded fixed-window rate limiter for local/single-instance fallback use.
  */
 export function checkInMemoryRateLimit(
   key: string,
@@ -77,6 +111,7 @@ export async function checkRateLimit(
   key: string,
   maxRequests: number,
   windowMs: number,
+  fallbackMaxRequests?: number,
 ): Promise<RateLimitResult> {
   if (!isUpstashConfigured()) {
     return checkInMemoryRateLimit(key, maxRequests, windowMs);
@@ -89,6 +124,8 @@ export async function checkRateLimit(
 
   const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
   const redisKey = `rl:${key}`;
+  const strictFallbackCap =
+    fallbackMaxRequests ?? (key.startsWith('live:') ? 3 : maxRequests);
 
   try {
     const res = await fetch(`${upstashRedisRestUrl}/pipeline`, {
@@ -106,7 +143,12 @@ export async function checkRateLimit(
     });
 
     if (!res.ok) {
-      return checkInMemoryRateLimit(key, maxRequests, windowMs);
+      logEvent('warn', 'upstash_rate_limit_fallback', {
+        status: res.status,
+        keyPrefix: key.split(':')[0],
+        fallbackCap: strictFallbackCap,
+      });
+      return checkInMemoryRateLimit(key, strictFallbackCap, windowMs);
     }
 
     const payload = (await res.json()) as Array<{ result?: number }>;
@@ -118,7 +160,12 @@ export async function checkRateLimit(
       remaining: Math.max(0, maxRequests - count),
       retryAfterSeconds: count > maxRequests ? ttl : 0,
     };
-  } catch {
-    return checkInMemoryRateLimit(key, maxRequests, windowMs);
+  } catch (err) {
+    logEvent('warn', 'upstash_rate_limit_fallback', {
+      reason: err instanceof Error ? err.name : 'unknown',
+      keyPrefix: key.split(':')[0],
+      fallbackCap: strictFallbackCap,
+    });
+    return checkInMemoryRateLimit(key, strictFallbackCap, windowMs);
   }
 }

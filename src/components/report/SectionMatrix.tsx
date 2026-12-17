@@ -6,12 +6,14 @@ import {
   ChevronDown,
   ChevronUp,
   MinusCircle,
+  ThumbsDown,
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import { localizeSectionSummary, type Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 import { cn } from '@/lib/utils/cn';
-import type { CheckStatus, SectionScore } from '@/types';
+import type { CheckId, CheckStatus, SectionScore, VisibilityReport } from '@/types';
 
 function StatusIcon({ status }: { status: CheckStatus }) {
   switch (status) {
@@ -48,12 +50,39 @@ function StatusIcon({ status }: { status: CheckStatus }) {
 
 interface SectionMatrixProps {
   sections: SectionScore[];
+  listing?: VisibilityReport['listing'];
   lang: Lang;
+  campaignRef?: string;
 }
 
-export function SectionMatrix({ sections, lang }: SectionMatrixProps) {
-  const copy = UI_COPY[lang];
+export function SectionMatrix({
+  sections,
+  listing,
+  lang,
+  campaignRef,
+}: SectionMatrixProps) {
+  const bundle = useLocaleBundle(lang);
+  const copy = bundle.ui;
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [flaggedChecks, setFlaggedChecks] = useState<Record<string, boolean>>({});
+
+  async function submitCheckFeedback(checkId: CheckId) {
+    if (flaggedChecks[checkId]) return;
+    setFlaggedChecks((prev) => ({ ...prev, [checkId]: true }));
+    try {
+      await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          checkId,
+          lang,
+          ...(campaignRef ? { ref: campaignRef } : {}),
+        }),
+      });
+    } catch {
+      // Non-critical telemetry signal
+    }
+  }
 
   const toggleSection = (id: string) => {
     setExpandedSection((prev) => (prev === id ? null : id));
@@ -102,21 +131,21 @@ export function SectionMatrix({ sections, lang }: SectionMatrixProps) {
                     <span className="font-bold text-slate-950 dark:text-slate-50">
                       {copy.sections[section.id]}
                     </span>
-                    <span className="tabular-nums text-base font-bold text-slate-950 dark:text-white">
-                      {section.score}/100
+                    <span className="tabular-nums text-sm font-bold text-slate-950 dark:text-white">
+                      {section.excluded ? copy.sectionExcluded : `${section.score}/100`}
                     </span>
                   </div>
                   <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-emerald-950/70">
-                    <div
-                      className={cn('h-full rounded-full', barColor)}
-                      style={{ width: `${section.score}%` }}
-                    />
+                    {!section.excluded && (
+                      <div
+                        className={cn('h-full rounded-full', barColor)}
+                        style={{ width: `${section.score}%` }}
+                      />
+                    )}
                   </div>
-                  {lang === 'en' && (
-                    <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-                      {section.oneLineSummary}
-                    </p>
-                  )}
+                  <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+                    {localizeSectionSummary(section, bundle, listing)}
+                  </p>
                 </div>
                 <span className="no-print shrink-0 text-slate-600 dark:text-slate-300">
                   {isOpen ? (
@@ -132,19 +161,37 @@ export function SectionMatrix({ sections, lang }: SectionMatrixProps) {
                   id={panelId}
                   className="space-y-2.5 border-t border-slate-100 bg-slate-50 px-4 py-3.5 dark:border-emerald-950 dark:bg-[#0c1412]"
                 >
-                  {section.checks.map((check) => (
-                    <li key={check.id} className="flex items-start gap-2.5 text-sm">
-                      <StatusIcon status={check.status} />
-                      <div>
-                        <p className="font-semibold text-slate-950 dark:text-slate-100">
-                          {check.label}
-                        </p>
-                        <p className="text-slate-700 dark:text-slate-300">
-                          {check.detail}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
+                  {section.checks.map((check) => {
+                    const isFlagged = Boolean(flaggedChecks[check.id]);
+                    return (
+                      <li
+                        key={check.id}
+                        className="flex flex-wrap items-start justify-between gap-2 text-sm"
+                      >
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <StatusIcon status={check.status} />
+                          <div>
+                            <p className="font-semibold text-slate-950 dark:text-slate-100">
+                              {copy.checks[check.id] ?? check.label}
+                            </p>
+                            <p className="text-slate-700 dark:text-slate-300">
+                              {check.detail}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => void submitCheckFeedback(check.id)}
+                          disabled={isFlagged}
+                          className="no-print inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:border-emerald-200 disabled:bg-emerald-50 disabled:text-emerald-900 dark:border-emerald-900 dark:bg-[#101917] dark:text-slate-300 dark:hover:bg-emerald-950 dark:disabled:border-emerald-800 dark:disabled:bg-emerald-950/60 dark:disabled:text-emerald-200"
+                        >
+                          <ThumbsDown className="h-3 w-3" aria-hidden="true" />
+                          {isFlagged ? copy.feedbackSentLabel : copy.feedbackWrongBtn}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

@@ -1,6 +1,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { parseAndValidateRuntimeEnv } from './src/lib/config/env';
+
+// Fail fast at build/startup time if live/Upstash environment variables are incomplete
+parseAndValidateRuntimeEnv();
 
 const isDev = process.env.NODE_ENV !== 'production';
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));

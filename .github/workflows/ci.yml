@@ -31,5 +31,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Security audit (production dependencies)
+        run: npm audit --omit=dev
+
       - name: Production build
         run: npm run build

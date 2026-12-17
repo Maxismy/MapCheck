@@ -1,8 +1,8 @@
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import { getLoadedLocale, localizeAction, type Lang } from '@/lib/content/i18n';
 import type { ScoreBand, VisibilityReport } from '@/types';
 
 export function getBandTheme(band: ScoreBand, lang: Lang) {
-  const verdictText = UI_COPY[lang].verdicts[band];
+  const verdictText = getLoadedLocale(lang).ui.verdicts[band];
   switch (band) {
     case 'good':
       return {
@@ -57,49 +57,89 @@ export function getGoogleReviewUrl(listing: VisibilityReport['listing']): {
   };
 }
 
-const WHATSAPP_HEADERS: Record<Lang, (name: string, score: number) => string> = {
-  en: (n, s) => `*MapCheck Shop Score for ${n}: ${s}/100*`,
-  hi: (n, s) => `*MapCheck दुकान स्कोर (${n}): ${s}/100*`,
-  mr: (n, s) => `*MapCheck दुकान स्कोअर (${n}): ${s}/100*`,
-  ta: (n, s) => `*MapCheck கடை மதிப்பெண் (${n}): ${s}/100*`,
-  te: (n, s) => `*MapCheck షాపు స్కోర్ (${n}): ${s}/100*`,
-  kn: (n, s) => `*MapCheck ಅಂಗಡಿ ಸ್ಕೋರ್ (${n}): ${s}/100*`,
-};
-
-const WHATSAPP_SUBS: Record<Lang, string> = {
-  en: 'Top steps to get more customers:',
-  hi: 'ग्राहक बढ़ाने के लिए सबसे ज़रूरी कदम:',
-  mr: 'ग्राहक वाढवण्यासाठी महत्त्वाचे टप्पे:',
-  ta: 'அதிக வாடிக்கையாளர்களைப் பெற முக்கிய படிகள்:',
-  te: 'ఎక్కువ కస్టమర్లను పొందడానికి ముఖ్యమైన దశలు:',
-  kn: 'ಹೆಚ್ಚು ಗ್ರಾಹಕರನ್ನು ಪಡೆಯಲು ಪ್ರಮುಖ ಹಂತಗಳು:',
-};
-
-const WHATSAPP_FOOTER_PREFIX: Record<Lang, string> = {
-  en: 'Check your shop free:',
-  hi: 'अपनी दुकान मुफ़्त जाँचें:',
-  mr: 'तुमचे दुकान मोफत तपासा:',
-  ta: 'உங்கள் கடையை இலவசமாகச் சோதிக்கவும்:',
-  te: 'మీ షాపును ఉచితంగా తనిఖీ చేయండి:',
-  kn: 'ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಉಚಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ:',
-};
-
 export function buildWhatsAppShareUrl(
   report: VisibilityReport,
   lang: Lang,
   appOrigin = '',
 ): string {
+  const locale = getLoadedLocale(lang);
   const topFixes = report.actions
     .slice(0, 3)
-    .map((a, idx) => `${idx + 1}. ${a.title}`)
+    .map((a, idx) => `${idx + 1}. ${localizeAction(a, lang).title}`)
     .join('\n');
 
-  const header = WHATSAPP_HEADERS[lang](report.listing.displayName, report.overallScore);
-  const sub = WHATSAPP_SUBS[lang];
+  const sampleTag = report.dataSource === 'mock' ? `[${locale.ui.demoDataBadge}]\n` : '';
+  const header = report.isPermanentlyClosed
+    ? `*${report.listing.displayName} — ${locale.ui.permClosedBadge}*`
+    : locale.whatsappHeader(report.listing.displayName, report.overallScore);
   const footer = appOrigin
-    ? `${WHATSAPP_FOOTER_PREFIX[lang]} ${appOrigin}`
+    ? `${locale.whatsappFooterPrefix} ${appOrigin}`
     : '';
 
-  const text = [header, '', sub, topFixes, '', footer].filter(Boolean).join('\n');
+  const text = [
+    `${sampleTag}${header}`,
+    '',
+    locale.whatsappSub,
+    topFixes,
+    '',
+    footer,
+  ]
+    .filter(Boolean)
+    .join('\n');
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildInviteNeighbourWhatsAppUrl(
+  lang: Lang,
+  appOrigin = '',
+): string {
+  const locale = getLoadedLocale(lang);
+  const text = locale.ui.checkNeighbourText(appOrigin || 'https://mapcheck.app');
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildProgressWhatsAppUrl(
+  shopName: string,
+  prevScore: number,
+  currScore: number,
+  lang: Lang,
+  appOrigin = '',
+): string {
+  const locale = getLoadedLocale(lang);
+  const text = locale.ui.shareProgressText(
+    shopName,
+    prevScore,
+    currScore,
+    appOrigin || 'https://mapcheck.app',
+  );
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export interface HelperStepPayload {
+  title: string;
+  whatToDo: string;
+  guidePath?: string;
+}
+
+export function buildHelperWhatsAppUrl(params: {
+  shopName: string;
+  steps: HelperStepPayload[];
+  mapsUrl: string;
+  lang: Lang;
+  appOrigin?: string;
+}): string {
+  const locale = getLoadedLocale(params.lang);
+  const origin = params.appOrigin || '';
+  const lines: string[] = [locale.ui.helperWaIntro(params.shopName), ''];
+
+  params.steps.slice(0, 5).forEach((step, idx) => {
+    lines.push(`${idx + 1}. *${step.title}*`);
+    lines.push(`   ${step.whatToDo}`);
+    if (step.guidePath && origin) {
+      lines.push(`   ${origin}${step.guidePath}`);
+    }
+  });
+
+  lines.push('', params.mapsUrl);
+  return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
 }

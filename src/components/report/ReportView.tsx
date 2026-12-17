@@ -1,26 +1,39 @@
 'use client';
 
 import { Info } from 'lucide-react';
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import dynamic from 'next/dynamic';
+import { toBcp47Lang, type Lang } from '@/lib/content/i18n-types';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 import type { VisibilityReport } from '@/types';
 import { ActionChecklist } from './ActionChecklist';
 import { CompetitorRadar } from './CompetitorRadar';
 import { ReportHero } from './ReportHero';
-import { ReviewToolsCard } from './ReviewToolsCard';
 import { SectionMatrix } from './SectionMatrix';
-import { ShopDescriptionCard } from './ShopDescriptionCard';
+
+const ShopDescriptionCard = dynamic(
+  () => import('./ShopDescriptionCard').then((m) => m.ShopDescriptionCard),
+);
+const ReviewToolsCard = dynamic(
+  () => import('./ReviewToolsCard').then((m) => m.ReviewToolsCard),
+);
 
 interface ReportViewProps {
   report: VisibilityReport;
   lang: Lang;
+  campaignRef?: string;
   onReset: () => void;
 }
 
-export function ReportView({ report, lang, onReset }: ReportViewProps) {
-  const copy = UI_COPY[lang];
+export function ReportView({
+  report,
+  lang,
+  campaignRef,
+  onReset,
+}: ReportViewProps) {
+  const { ui: copy } = useLocaleBundle(lang);
 
   return (
-    <div className="space-y-6">
+    <div lang={toBcp47Lang(lang)} className="space-y-6">
       {report.dataSource === 'mock' && (
         <div
           role="note"
@@ -44,18 +57,30 @@ export function ReportView({ report, lang, onReset }: ReportViewProps) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="space-y-6 lg:col-span-7">
           <ActionChecklist
-            key={report.listing.placeId}
+            key={`${report.dataSource}_${report.listing.placeId}`}
+            dataSource={report.dataSource}
             placeId={report.listing.placeId}
+            shopName={report.listing.displayName}
+            overallScore={report.overallScore}
+            generatedAt={report.generatedAt}
+            mapsUrl={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(report.listing.displayName)}${report.listing.placeId.startsWith('mock_') ? '' : `&query_place_id=${encodeURIComponent(report.listing.placeId)}`}`}
             actions={report.actions}
             lang={lang}
           />
-          <SectionMatrix sections={report.sections} lang={lang} />
+          <SectionMatrix
+            sections={report.sections}
+            listing={report.listing}
+            lang={lang}
+            campaignRef={campaignRef}
+          />
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-6 lg:col-span-5">
           <CompetitorRadar
             listing={report.listing}
             competitors={report.competitors}
+            reviewHighlights={report.reviewHighlights}
+            reviewThemes={report.reviewThemes}
             lang={lang}
           />
           <ShopDescriptionCard

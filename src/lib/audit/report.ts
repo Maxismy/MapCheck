@@ -1,6 +1,8 @@
 import { generateDeterministicActions } from './actions';
 import { resolveListingInput } from '../maps/link-resolver';
 import { getPlacesDataProvider } from '../providers';
+import { extractReviewThemes } from './review-themes';
+import { SCORING_VERSION } from './scoring-config';
 import { scoreListing } from './scoring';
 import type { ResolvedMapsLink, VisibilityReport } from '@/types';
 
@@ -9,15 +11,11 @@ export interface BuildReportResult {
   report: VisibilityReport;
 }
 
-export async function generateVisibilityReport(
-  rawInput: string,
+export async function buildVisibilityReportFromResolved(
+  resolved: ResolvedMapsLink,
   options: { forceMock?: boolean } = {},
 ): Promise<BuildReportResult> {
   const provider = getPlacesDataProvider(options.forceMock);
-  const resolved = await resolveListingInput(rawInput, {
-    allowNetwork: true,
-  });
-
   const { listing, competitors } =
     await provider.resolveListingAndCompetitors(resolved);
 
@@ -40,7 +38,13 @@ export async function generateVisibilityReport(
     );
   }
 
+  const reviewHighlights = listing.reviews
+    .filter((r) => Boolean(r.text && r.text.trim().length > 0))
+    .slice(0, 3);
+  const reviewThemes = extractReviewThemes(listing.reviews);
+
   const report: VisibilityReport = {
+    scoringVersion: SCORING_VERSION,
     generatedAt: new Date().toISOString(),
     dataSource: provider.source,
     categoryBucket: scored.categoryBucket,
@@ -60,11 +64,27 @@ export async function generateVisibilityReport(
     overallScore: scored.overallScore,
     scoreBand: scored.scoreBand,
     bandLabel: scored.bandLabel,
+    ...(listing.businessStatus === 'CLOSED_PERMANENTLY'
+      ? { isPermanentlyClosed: true }
+      : {}),
     sections: scored.sections,
     actions,
     competitors: scored.competitors,
+    ...(reviewHighlights.length > 0 ? { reviewHighlights } : {}),
+    ...(reviewThemes.length > 0 ? { reviewThemes } : {}),
     apiDisclosures,
   };
 
   return { resolved, report };
+}
+
+export async function generateVisibilityReport(
+  rawInput: string,
+  options: { forceMock?: boolean } = {},
+): Promise<BuildReportResult> {
+  const resolved = await resolveListingInput(rawInput, {
+    allowNetwork: true,
+  });
+
+  return buildVisibilityReportFromResolved(resolved, options);
 }

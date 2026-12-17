@@ -4,6 +4,7 @@ import type { ListingCategoryBucket, VisibilityReport } from '@/types';
 
 const FALLBACK_AREA_BY_LANG: Record<Lang, string> = {
   en: 'your neighborhood',
+  hinglish: 'aapke ilake',
   hi: 'आपके इलाके',
   mr: 'तुमच्या परिसरात',
   ta: 'உங்கள் பகுதியில்',
@@ -33,6 +34,26 @@ const PHOTO_SHOTS: Record<
       'Inside view showing neat shelves or work area',
       'Billing counter and clean entrance',
       'Close-up of your 2–3 most popular items/services',
+    ],
+  },
+  hinglish: {
+    eatery: [
+      'Din ke ujaale mein dukaan ke bahar ka naam board',
+      'Chai / khaana banane ka saaf counter',
+      'Menu board aur rate list ki clear photo',
+      'Customers ke baithne ya khade hone ki jagah',
+    ],
+    society: [
+      'Main entry gate aur society ka naam board',
+      'Main road se gate dikhne wali photo taaki driver samajh sake',
+      'Security cabin aur visitor parking entry',
+      'Andar ka saaf garden, lobby ya walking area',
+    ],
+    default: [
+      'Sadak ke paar se poora dukaan signboard aur front door',
+      'Dukaan ke andar saaf shelves ya kaam karne ki jagah',
+      'Billing counter aur saaf-suthri entry',
+      'Sabse zyada bikne wale 2–3 items ya services ka close-up',
     ],
   },
   hi: {

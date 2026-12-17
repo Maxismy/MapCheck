@@ -29,11 +29,11 @@ const SHORT_LINK_HOSTS = new Set([
   'g.page',
 ]);
 
-// Strict suffix match prevents lookalike domains like maps.google.evil.com
-const GOOGLE_DOMAIN_PATTERN =
-  /^(?:[a-z0-9-]+\.)*google\.(?:com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2,3})$/i;
+// Curated Google Maps domains prevent arbitrary 2-3 letter TLD lookalikes such as google.xyz
+const GOOGLE_HOST_RE =
+  /^(?:www\.|maps\.)?google\.(?:com|co\.in|com\.au|co\.uk|ca|de|fr|sg|ae|co\.jp|com\.br|com\.mx|it|es|nl)$/i;
 
-const MOCK_PRESET_SLUGS = new Set([
+export const MOCK_PRESET_SLUGS = new Set([
   'demo-chai',
   'demo-kirana',
   'demo-society',
@@ -41,9 +41,9 @@ const MOCK_PRESET_SLUGS = new Set([
 ]);
 
 const SCHEMELESS_GOOGLE_URL_PATTERN =
-  /\b(?:maps\.app\.goo\.gl|goo\.gl|share\.google|g\.co|g\.page|(?:www\.|maps\.)?google\.[a-z.]{2,6})\/\S+/i;
+  /\b(?:maps\.app\.goo\.gl|goo\.gl|share\.google|g\.co|g\.page|(?:www\.|maps\.)?google\.(?:com|co\.in|com\.au|co\.uk|ca|de|fr|sg|ae|co\.jp|com\.br|com\.mx|it|es|nl))\/\S+/gi;
 
-function isPrivateOrReservedIpv4(ip: string): boolean {
+export function isPrivateOrReservedIpv4(ip: string): boolean {
   const parts = ip.split('.').map(Number);
   if (
     parts.length !== 4 ||
@@ -60,8 +60,24 @@ function isPrivateOrReservedIpv4(ip: string): boolean {
   return false;
 }
 
+export function isPrivateOrReservedIp(ip: string): boolean {
+  const normalized = ip.trim().toLowerCase();
+  if (!normalized) return true;
+  if (normalized.startsWith('::ffff:')) {
+    return isPrivateOrReservedIpv4(normalized.slice(7));
+  }
+  if (normalized.includes(':')) {
+    if (normalized === '::1' || normalized === '::') return true;
+    // Unique local (fc00::/7) and link-local (fe80::/10)
+    if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true;
+    if (/^fe[89ab]/i.test(normalized)) return true;
+    return false;
+  }
+  return isPrivateOrReservedIpv4(normalized);
+}
+
 /**
- * Extracts the first HTTP(S) (or schemeless Google short) URL from pasted share text.
+ * Extracts the first Google-owned URL from pasted share text, falling back to the first URL found.
  */
 export function extractMapsUrl(rawInput: string): string {
   if (rawInput.length > MAX_INPUT_LENGTH) {
@@ -79,14 +95,23 @@ export function extractMapsUrl(rawInput: string): string {
     );
   }
 
-  const fullMatch = trimmed.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/i);
-  if (fullMatch) {
-    return fullMatch[0].replace(/[),.;!?]+$/, '');
+  const fullMatches = trimmed.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi);
+  if (fullMatches && fullMatches.length > 0) {
+    const cleaned = fullMatches.map((m) => m.replace(/[),.;!?]+$/, ''));
+    const preferred = cleaned.find((candidate) => {
+      try {
+        const u = new URL(candidate);
+        return isAllowedGoogleHost(u.hostname);
+      } catch {
+        return false;
+      }
+    });
+    return preferred ?? cleaned[0];
   }
 
-  const schemelessMatch = trimmed.match(SCHEMELESS_GOOGLE_URL_PATTERN);
-  if (schemelessMatch) {
-    return `https://${schemelessMatch[0].replace(/[),.;!?]+$/, '')}`;
+  const schemelessMatches = trimmed.match(SCHEMELESS_GOOGLE_URL_PATTERN);
+  if (schemelessMatches && schemelessMatches.length > 0) {
+    return `https://${schemelessMatches[0].replace(/[),.;!?]+$/, '')}`;
   }
 
   throw new LinkResolutionError(
@@ -96,11 +121,45 @@ export function extractMapsUrl(rawInput: string): string {
 }
 
 /**
- * Validates that a hostname belongs to Google Maps or an official Google shortener.
+ * Validates that a hostname belongs strictly to Google Maps or an official Google shortener.
  */
 export function isAllowedGoogleHost(hostname: string): boolean {
   const normalized = hostname.toLowerCase();
-  return SHORT_LINK_HOSTS.has(normalized) || GOOGLE_DOMAIN_PATTERN.test(normalized);
+  return (
+    SHORT_LINK_HOSTS.has(normalized) ||
+    normalized === 'search.google.com' ||
+    GOOGLE_HOST_RE.test(normalized)
+  );
+}
+
+function assertSafeGoogleUrl(url: URL, requireHttps = false): void {
+  if (requireHttps ? url.protocol !== 'https:' : url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Please paste a valid https:// Google Maps link.',
+    );
+  }
+
+  if (url.username || url.password) {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Invalid link format: embedded credentials are not allowed.',
+    );
+  }
+
+  if (url.port && url.port !== '443') {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Non-standard URL ports are not allowed.',
+    );
+  }
+
+  if (!isAllowedGoogleHost(url.hostname)) {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Please paste a Google link (for example share.google, maps.app.goo.gl, g.co, or google.com/maps).',
+    );
+  }
 }
 
 function isValidLatLng(lat: number, lng: number): boolean {
@@ -152,7 +211,12 @@ function parseCoordsFromUrl(url: URL): LatLng | undefined {
 }
 
 function cleanPlaceSlug(slug: string): string {
-  return decodeURIComponent(slug.replace(/\+/g, ' ')).trim();
+  const spaced = slug.replace(/\+/g, ' ');
+  try {
+    return decodeURIComponent(spaced).trim();
+  } catch {
+    return spaced.trim();
+  }
 }
 
 function extractDirDestination(pathname: string): string | undefined {
@@ -193,19 +257,7 @@ export function parseGoogleMapsUrl(urlString: string): ParsedMapsUrl {
     );
   }
 
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new LinkResolutionError(
-      'UNSUPPORTED_HOST',
-      'Please paste a valid https:// Google Maps link.',
-    );
-  }
-
-  if (!isAllowedGoogleHost(url.hostname)) {
-    throw new LinkResolutionError(
-      'UNSUPPORTED_HOST',
-      'Please paste a Google link (for example share.google, maps.app.goo.gl, g.co, or google.com/maps).',
-    );
-  }
+  assertSafeGoogleUrl(url);
 
   const placeIdFromParam =
     url.searchParams.get('query_place_id') ||
@@ -215,9 +267,10 @@ export function parseGoogleMapsUrl(urlString: string): ParsedMapsUrl {
 
   const full = url.toString();
   const chijMatch = full.match(/!1s(ChIJ[A-Za-z0-9_-]{10,})/);
-  const placeId = placeIdFromParam?.startsWith('ChIJ')
-    ? placeIdFromParam
-    : chijMatch?.[1];
+  const placeId =
+    placeIdFromParam && /^ChIJ[A-Za-z0-9_-]{8,124}$/.test(placeIdFromParam)
+      ? placeIdFromParam
+      : chijMatch?.[1];
 
   const placePathMatch = url.pathname.match(/\/maps\/place\/([^/]+)/i);
   const searchPathMatch = url.pathname.match(/\/maps\/search\/([^/]+)/i);
@@ -250,17 +303,35 @@ export function parseGoogleMapsUrl(urlString: string): ParsedMapsUrl {
 function shouldFollowRedirectHop(url: URL): boolean {
   const host = url.hostname.toLowerCase();
   if (SHORT_LINK_HOSTS.has(host)) return true;
-
-  const path = url.pathname.toLowerCase();
-  if (path === '/share.google' || path === '/url' || path.startsWith('/kgs')) {
-    return true;
-  }
-
+  if (url.pathname.toLowerCase() === '/share.google') return true;
   return false;
 }
 
+async function assertHostnameIsPublicBeforeFetch(hostname: string): Promise<void> {
+  try {
+    const records = await dns.promises.lookup(hostname, { all: true });
+    for (const rec of records) {
+      if (isPrivateOrReservedIp(rec.address)) {
+        throw new LinkResolutionError(
+          'UNSUPPORTED_HOST',
+          'Blocked internal network address.',
+        );
+      }
+    }
+  } catch (err) {
+    if (err instanceof LinkResolutionError) {
+      throw err;
+    }
+    // Local DNS lookup failures fall through to fetch / public DNS fallback
+  }
+}
+
 async function fetchRedirectLocationStandard(url: string): Promise<string | null> {
-  const response = await fetch(url, {
+  const parsed = new URL(url);
+  assertSafeGoogleUrl(parsed, true);
+  await assertHostnameIsPublicBeforeFetch(parsed.hostname);
+
+  const response = await fetch(parsed.toString(), {
     method: 'GET',
     redirect: 'manual',
     signal: AbortSignal.timeout(4000),
@@ -275,9 +346,7 @@ async function fetchRedirectLocationViaPublicDns(
   urlString: string,
 ): Promise<string | null> {
   const target = new URL(urlString);
-  if (target.protocol !== 'https:') {
-    return null;
-  }
+  assertSafeGoogleUrl(target, true);
 
   const resolver = new dns.Resolver();
   resolver.setServers(['8.8.8.8', '1.1.1.1']);
@@ -293,15 +362,18 @@ async function fetchRedirectLocationViaPublicDns(
   });
 
   const targetIp = ips[0];
-  if (isPrivateOrReservedIpv4(targetIp)) {
-    throw new Error('Resolved IP is not a public address');
+  if (isPrivateOrReservedIp(targetIp)) {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Resolved IP is not a public address.',
+    );
   }
 
   return new Promise<string | null>((resolve, reject) => {
     const req = https.get(
       {
         hostname: targetIp,
-        port: target.port ? Number(target.port) : 443,
+        port: 443,
         path: `${target.pathname}${target.search}`,
         servername: target.hostname,
         timeout: 5000,
@@ -329,14 +401,9 @@ async function followGoogleRedirects(startUrl: string): Promise<string> {
 
   for (let hop = 0; hop < maxHops; hop++) {
     const parsed = new URL(current);
-    if (!isAllowedGoogleHost(parsed.hostname)) {
-      throw new LinkResolutionError(
-        'UNSUPPORTED_HOST',
-        'This link redirected outside Google.',
-      );
-    }
+    assertSafeGoogleUrl(parsed);
 
-    // Unwrap /url?q=https://... redirectors directly when possible
+    // Unwrap /url?q=https://... redirectors directly without network fetch
     if (parsed.pathname.toLowerCase() === '/url') {
       const target = parsed.searchParams.get('q') || parsed.searchParams.get('url');
       if (target && /^https?:\/\//i.test(target)) {
@@ -349,14 +416,25 @@ async function followGoogleRedirects(startUrl: string): Promise<string> {
       return current;
     }
 
+    if (parsed.protocol === 'http:') {
+      parsed.protocol = 'https:';
+      current = parsed.toString();
+    }
+
     let location: string | null = null;
     try {
       location = await fetchRedirectLocationStandard(current);
-    } catch {
+    } catch (err) {
+      if (err instanceof LinkResolutionError) {
+        throw err;
+      }
       try {
         // Fallback for ISPs whose local DNS hijacks or drops Google short-link domains
         location = await fetchRedirectLocationViaPublicDns(current);
-      } catch {
+      } catch (fallbackErr) {
+        if (fallbackErr instanceof LinkResolutionError) {
+          throw fallbackErr;
+        }
         throw new LinkResolutionError(
           'REDIRECT_FAILED',
           'Could not expand that Google link right now. Please try typing your shop name and area instead.',
@@ -365,13 +443,19 @@ async function followGoogleRedirects(startUrl: string): Promise<string> {
     }
 
     if (!location) {
-      return current;
+      throw new LinkResolutionError(
+        'REDIRECT_FAILED',
+        'This short link could not be expanded or may have expired. Please paste the full google.com/maps URL or type your shop name and area.',
+      );
     }
 
     current = new URL(location, current).toString();
   }
 
-  return current;
+  throw new LinkResolutionError(
+    'REDIRECT_FAILED',
+    'That Google link redirected too many times. Please paste the full google.com/maps URL instead.',
+  );
 }
 
 export interface ResolveLinkOptions {
@@ -396,12 +480,7 @@ export async function resolveMapsLink(
     );
   }
 
-  if (!isAllowedGoogleHost(url.hostname)) {
-    throw new LinkResolutionError(
-      'UNSUPPORTED_HOST',
-      'Please paste a Google link (share.google, maps.app.goo.gl, g.co, or google.com/maps) — or type your shop name and area.',
-    );
-  }
+  assertSafeGoogleUrl(url);
 
   const slug = url.pathname.replace(/^\/+|\/+$/g, '');
   if (
@@ -468,6 +547,13 @@ export async function resolveListingInput(
 
   if (/https?:\/\//i.test(trimmed) || SCHEMELESS_GOOGLE_URL_PATTERN.test(trimmed)) {
     return resolveMapsLink(trimmed, options);
+  }
+
+  if (/^(?:javascript|data|file|ftp|vbscript):/i.test(trimmed)) {
+    throw new LinkResolutionError(
+      'UNSUPPORTED_HOST',
+      'Please paste an https:// Google Maps link or type your shop name and area.',
+    );
   }
 
   if (trimmed.length < 3) {

@@ -49,6 +49,7 @@ export interface PlaceListing {
 export interface CompetitorSummary {
   placeId: string;
   displayName: string;
+  categoryLabel?: string;
   rating?: number;
   userRatingCount?: number;
 }
@@ -63,8 +64,41 @@ export interface ResolvedMapsLink {
   resolutionMethod: 'direct_url' | 'redirect' | 'mock_preset' | 'text_search';
 }
 
+export type CheckId =
+  | 'profile_operational'
+  | 'profile_phone'
+  | 'profile_hours'
+  | 'profile_website'
+  | 'profile_category'
+  | 'profile_name_clean'
+  | 'photos_count'
+  | 'photos_quality'
+  | 'reviews_rating'
+  | 'reviews_volume'
+  | 'reviews_recency'
+  | 'comp_unavailable'
+  | 'comp_rating'
+  | 'comp_reviews';
+
+export type ActionId =
+  | 'act_reopen_shop'
+  | 'act_clean_name'
+  | 'act_hours'
+  | 'act_phone'
+  | 'act_photos'
+  | 'act_photo_quality'
+  | 'act_get_reviews'
+  | 'act_fix_rating'
+  | 'act_website'
+  | 'act_category'
+  | 'act_reply_reviews'
+  | 'act_verify_pin'
+  | 'act_fresh_photos'
+  | 'act_description_services'
+  | 'act_holiday_hours';
+
 export interface IndividualCheckResult {
-  id: string;
+  id: CheckId;
   label: string;
   status: CheckStatus;
   earnedPoints: number;
@@ -80,10 +114,20 @@ export interface SectionScore {
   weightedContribution: number;
   oneLineSummary: string;
   checks: IndividualCheckResult[];
+  excluded?: boolean;
+}
+
+export type ActionKind = 'finding' | 'tip';
+
+export interface ActionItemMeta {
+  missingPhotos?: number;
+  targetReviews?: number;
+  isSociety?: boolean;
 }
 
 export interface ActionItem {
-  id: string;
+  id: ActionId;
+  kind: ActionKind;
   title: string;
   whatToDo: string;
   whyItMatters: string;
@@ -91,6 +135,7 @@ export interface ActionItem {
   impact: ImpactLevel;
   priorityScore: number;
   sectionId: SectionScore['id'];
+  meta?: ActionItemMeta;
 }
 
 export interface CompetitorBenchmark {
@@ -100,7 +145,22 @@ export interface CompetitorBenchmark {
   topCompetitors: CompetitorSummary[];
 }
 
+export type ReviewThemeId =
+  | 'parking'
+  | 'price'
+  | 'cleanliness'
+  | 'wait'
+  | 'staff'
+  | 'quality';
+
+export interface ReviewThemeMatch {
+  id: ReviewThemeId;
+  count: number;
+  totalSampled: number;
+}
+
 export interface VisibilityReport {
+  scoringVersion: number;
   generatedAt: string;
   dataSource: DataSourceMode;
   categoryBucket: ListingCategoryBucket;
@@ -117,8 +177,11 @@ export interface VisibilityReport {
   overallScore: number;
   scoreBand: ScoreBand;
   bandLabel: string;
+  isPermanentlyClosed?: boolean;
   sections: SectionScore[];
   actions: ActionItem[];
   competitors: CompetitorBenchmark;
+  reviewHighlights?: PlaceReviewSample[];
+  reviewThemes?: ReviewThemeMatch[];
   apiDisclosures: string[];
 }

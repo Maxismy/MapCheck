@@ -2,7 +2,8 @@
 
 import { Moon, Sun } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { LANGUAGE_OPTIONS, UI_COPY, type Lang } from '@/lib/content/i18n';
+import { LANGUAGE_OPTIONS, type Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 import { useTheme } from '@/lib/theme/use-theme';
 import { cn } from '@/lib/utils/cn';
 
@@ -13,7 +14,7 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ lang, onChangeLang, onGoHome }: AppHeaderProps) {
-  const copy = UI_COPY[lang];
+  const { ui: copy } = useLocaleBundle(lang);
   const { theme, toggleTheme } = useTheme();
 
   return (

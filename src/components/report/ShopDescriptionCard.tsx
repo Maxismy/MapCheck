@@ -6,7 +6,8 @@ import {
   generateShopDescription,
   getPhotoShotChecklist,
 } from '@/lib/content/description-generator';
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import type { Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 import type { ListingCategoryBucket, VisibilityReport } from '@/types';
 
 interface ShopDescriptionCardProps {
@@ -20,7 +21,7 @@ export function ShopDescriptionCard({
   bucket,
   lang,
 }: ShopDescriptionCardProps) {
-  const copy = UI_COPY[lang];
+  const { ui: copy } = useLocaleBundle(lang);
   const [variantOffset, setVariantOffset] = useState(0);
   const [copied, setCopied] = useState(false);
 

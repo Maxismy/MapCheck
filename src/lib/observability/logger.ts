@@ -6,14 +6,39 @@ export function createRequestId(): string {
   return crypto.randomUUID();
 }
 
-function sanitizeFields(fields: Record<string, unknown>): Record<string, unknown> {
+const SENSITIVE_KEY_RE = /key|token|secret|password|authorization/i;
+
+function scrubSecretString(raw: string): string {
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]')
+    .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [REDACTED]')
+    .replace(/([?&](?:key|token|secret|password)=)[^&\s"']+/gi, '$1[REDACTED]');
+}
+
+function sanitizeValue(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') {
+    return scrubSecretString(value);
+  }
+  if (depth >= 4 || value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeValue(item, depth + 1));
+  }
+  return sanitizeFields(value as Record<string, unknown>, depth + 1);
+}
+
+function sanitizeFields(
+  fields: Record<string, unknown>,
+  depth = 0,
+): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (/key|token|secret|password|authorization/i.test(key)) {
+    if (SENSITIVE_KEY_RE.test(key)) {
       clean[key] = '[REDACTED]';
       continue;
     }
-    clean[key] = value;
+    clean[key] = sanitizeValue(value, depth);
   }
   return clean;
 }

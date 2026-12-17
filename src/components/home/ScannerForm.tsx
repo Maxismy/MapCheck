@@ -1,8 +1,11 @@
 'use client';
 
+'use client';
+
 import { ArrowRight, CheckCircle2, Loader2, Search, X } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import type { Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 
 interface ScannerFormProps {
   lang: Lang;
@@ -23,7 +26,7 @@ export function ScannerForm({
   onClear,
   onSubmit,
 }: ScannerFormProps) {
-  const copy = UI_COPY[lang];
+  const { ui: copy } = useLocaleBundle(lang);
 
   return (
     <div className="animate-studio-in space-y-6 sm:space-y-7">

@@ -11,8 +11,8 @@
     // Ignore storage errors
   }
 
-  // 2. Strip extension-injected DOM attributes before React hydration
-  var ATTRS = ['bis_skin_checked', 'bis_register'];
+  // 2. Strip extension-injected DOM attributes before React hydration (leave body's bis_register intact for the extension; <body suppressHydrationWarning> handles it)
+  var ATTRS = ['bis_skin_checked'];
   var MAX_CLEANUPS = 4000;
   var cleanups = 0;
 

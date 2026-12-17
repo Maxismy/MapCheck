@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   extractMapsUrl,
+  isPrivateOrReservedIp,
+  isPrivateOrReservedIpv4,
   LinkResolutionError,
   parseGoogleMapsUrl,
   resolveListingInput,
@@ -18,6 +20,12 @@ describe('extractMapsUrl', () => {
     expect(
       extractMapsUrl('Check this place: https://maps.app.goo.gl/demo-kirana).'),
     ).toBe('https://maps.app.goo.gl/demo-kirana');
+  });
+
+  it('picks the Google Maps URL even when a non-Google URL appears first in pasted text', () => {
+    const pasted =
+      'Website: https://mybakery.example.in Directions: https://maps.app.goo.gl/demo-chai';
+    expect(extractMapsUrl(pasted)).toBe('https://maps.app.goo.gl/demo-chai');
   });
 
   it('throws EMPTY_INPUT when blank', () => {
@@ -94,18 +102,18 @@ describe('parseGoogleMapsUrl', () => {
     expect(reviewParsed.placeId).toBe('ChIJN1t_tDeuEmsRUsoyG83frY4');
   });
 
-  it('recognizes share.google, g.co, and g.page as allowed Google shorteners', async () => {
+  it('recognizes share.google, g.co, and g.page as allowed Google shorteners (REDIRECT_FAILED offline)', async () => {
     await expect(
       resolveListingInput('share.google/xi7sKdD4AttrAMh7g', { allowNetwork: false }),
-    ).rejects.toThrowError(LinkResolutionError);
+    ).rejects.toMatchObject({ code: 'REDIRECT_FAILED' });
 
     await expect(
       resolveListingInput('https://g.co/kgs/abc123', { allowNetwork: false }),
-    ).rejects.toThrowError(LinkResolutionError);
+    ).rejects.toMatchObject({ code: 'REDIRECT_FAILED' });
 
     await expect(
       resolveListingInput('https://g.page/r/myshop', { allowNetwork: false }),
-    ).rejects.toThrowError(LinkResolutionError);
+    ).rejects.toMatchObject({ code: 'REDIRECT_FAILED' });
   });
 
   it('rejects oversized inputs to prevent memory/regex abuse', () => {
@@ -141,5 +149,116 @@ describe('resolveListingInput', () => {
     await expect(resolveListingInput('ab')).rejects.toThrowError(
       LinkResolutionError,
     );
+  });
+
+  it('handles malformed percent encoding in place slugs without throwing URIError', () => {
+    const parsed = parseGoogleMapsUrl(
+      'https://www.google.com/maps/place/100%+Chai+Shop/@12.9718,77.6412,17z',
+    );
+    expect(parsed.queryText).toBe('100% Chai Shop');
+  });
+});
+
+describe('SSRF protections & redirect loop limits', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('flags private/reserved IPv4 & IPv6 addresses while allowing public IPs', () => {
+    expect(isPrivateOrReservedIpv4('127.0.0.1')).toBe(true);
+    expect(isPrivateOrReservedIpv4('169.254.169.254')).toBe(true);
+    expect(isPrivateOrReservedIpv4('10.0.0.1')).toBe(true);
+    expect(isPrivateOrReservedIpv4('172.16.5.4')).toBe(true);
+    expect(isPrivateOrReservedIpv4('192.168.1.1')).toBe(true);
+    expect(isPrivateOrReservedIpv4('100.64.0.1')).toBe(true);
+    expect(isPrivateOrReservedIpv4('142.250.193.14')).toBe(false);
+    expect(isPrivateOrReservedIpv4('8.8.8.8')).toBe(false);
+
+    expect(isPrivateOrReservedIp('::1')).toBe(true);
+    expect(isPrivateOrReservedIp('::')).toBe(true);
+    expect(isPrivateOrReservedIp('fc00::1')).toBe(true);
+    expect(isPrivateOrReservedIp('fd12:3456::1')).toBe(true);
+    expect(isPrivateOrReservedIp('fe80::1')).toBe(true);
+    expect(isPrivateOrReservedIp('::ffff:127.0.0.1')).toBe(true);
+    expect(isPrivateOrReservedIp('2607:f8b0:4005:80b::200e')).toBe(false);
+  });
+
+  it('blocks google.xyz, lookalike domains, @ userinfo bypasses, ports, and non-HTTPS schemes', async () => {
+    await expect(
+      resolveListingInput('https://google.xyz/maps/place/Test'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('https://maps.google.top/maps/place/Test'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('https://maps.google.com:8080/maps/place/Test'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('https://maps.app.goo.gl.evil.com/abc'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('https://maps.app.goo.gl@evil.com/maps/place/Test'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('javascript:alert(1)'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    await expect(
+      resolveListingInput('ftp://127.0.0.1/place'),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+
+    expect(() =>
+      parseGoogleMapsUrl('ftp://maps.google.com/maps/place/Test'),
+    ).toThrowError(LinkResolutionError);
+  });
+
+  it('rejects redirects to loopback, metadata, or private IP targets', async () => {
+    for (const target of [
+      'http://127.0.0.1/latest',
+      'http://169.254.169.254/latest/meta-data/',
+      'https://10.0.0.5/internal',
+    ]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValueOnce(
+          new Response(null, { status: 302, headers: { location: target } }),
+        ),
+      );
+
+      await expect(
+        resolveMapsLink('https://maps.app.goo.gl/some-shop'),
+      ).rejects.toMatchObject({ code: 'UNSUPPORTED_HOST' });
+    }
+  });
+
+  it('enforces maximum redirect hop limit and reports expired short links clearly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://maps.app.goo.gl/loop-next' },
+        }),
+      ),
+    );
+
+    await expect(
+      resolveMapsLink('https://maps.app.goo.gl/loop-start'),
+    ).rejects.toMatchObject({ code: 'REDIRECT_FAILED' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(new Response('ok', { status: 200 })),
+    );
+
+    await expect(
+      resolveMapsLink('https://maps.app.goo.gl/expired-link'),
+    ).rejects.toMatchObject({ code: 'REDIRECT_FAILED' });
   });
 });

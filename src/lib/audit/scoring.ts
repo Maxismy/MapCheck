@@ -1,4 +1,6 @@
+import { SCORING_CONFIG } from './scoring-config';
 import type {
+  CheckStatus,
   CompetitorBenchmark,
   CompetitorSummary,
   IndividualCheckResult,
@@ -36,21 +38,21 @@ const GENERIC_TYPES = new Set([
   'establishment',
   'premise',
   'locality',
+  'store',
+  'food',
 ]);
 
-export function classifyCategoryBucket(listing: PlaceListing): ListingCategoryBucket {
-  const allTypes = [listing.primaryType, ...listing.types].filter(Boolean) as string[];
-
-  if (allTypes.some((t) => SOCIETY_TYPES.has(t))) {
+function bucketFromTypes(types: string[]): ListingCategoryBucket | null {
+  if (types.some((t) => SOCIETY_TYPES.has(t))) {
     return 'society';
   }
-  if (allTypes.some((t) => EATERY_TYPES.has(t))) {
+  if (types.some((t) => EATERY_TYPES.has(t))) {
     return 'eatery';
   }
   if (
-    allTypes.some(
+    types.some(
       (t) =>
-        t.includes('store') ||
+        (t.includes('store') && t !== 'store') ||
         t.includes('salon') ||
         t.includes('repair') ||
         t === 'pharmacy' ||
@@ -61,12 +63,45 @@ export function classifyCategoryBucket(listing: PlaceListing): ListingCategoryBu
   ) {
     return 'shop';
   }
+  return null;
+}
+
+export function classifyCategoryBucket(listing: PlaceListing): ListingCategoryBucket {
+  if (listing.primaryType) {
+    const primaryMatch = bucketFromTypes([listing.primaryType]);
+    if (primaryMatch) return primaryMatch;
+  }
+
+  const secondaryTypes = listing.types.filter((t) => Boolean(t) && t !== listing.primaryType);
+  const secondaryMatch = bucketFromTypes(secondaryTypes);
+  if (secondaryMatch) return secondaryMatch;
 
   if (/\b(society|chs|residency|apartments|enclave|towers)\b/i.test(listing.displayName)) {
     return 'society';
   }
 
   return 'other';
+}
+
+function tier<TStatus extends CheckStatus>(
+  value: number,
+  tiers: ReadonlyArray<{ readonly min: number; readonly points: number; readonly status: TStatus }>,
+): { points: number; status: TStatus } {
+  const matched = tiers.find((t) => value >= t.min) ?? tiers[tiers.length - 1];
+  return { points: matched.points, status: matched.status };
+}
+
+function interpolateLinear(
+  value: number,
+  minIn: number,
+  maxIn: number,
+  minOut: number,
+  maxOut: number,
+): number {
+  if (value <= minIn) return minOut;
+  if (value >= maxIn) return maxOut;
+  const ratio = (value - minIn) / (maxIn - minIn);
+  return Math.round(minOut + ratio * (maxOut - minOut));
 }
 
 export function getScoreBand(score: number): { band: ScoreBand; label: string } {
@@ -95,6 +130,45 @@ function normalizeSectionScore(checks: IndividualCheckResult[]): number {
   if (totalMax === 0) return 100;
   const totalEarned = applicable.reduce((acc, c) => acc + c.earnedPoints, 0);
   return Math.round((totalEarned / totalMax) * 100);
+}
+
+const NAME_SPAM_KEYWORDS_RE =
+  /\b(best|cheapest|cheap|number\s*1|no\.?\s*1|top\s*rated|near\s*me|24x7|24\s*hours|home\s*delivery|free\s*delivery|offer|offers|discount|discounts|lowest\s*price|open\s*now)\b/i;
+
+const NAME_SPAM_SEPARATORS_RE = /\||\/\/|★|✅|🔥/;
+
+export function analyzeDisplayNameHygiene(
+  displayName: string,
+  bucket: ListingCategoryBucket = 'other',
+): {
+  status: 'pass' | 'partial' | 'fail';
+  detail: string;
+} {
+  const trimmed = displayName.trim();
+  const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
+  const hasPromoKeywords = NAME_SPAM_KEYWORDS_RE.test(trimmed);
+  const hasSeparatorSpam = NAME_SPAM_SEPARATORS_RE.test(trimmed);
+  const isOverlong = bucket !== 'society' && (trimmed.length > 60 || wordCount > 7);
+
+  if (hasPromoKeywords || hasSeparatorSpam) {
+    return {
+      status: 'partial',
+      detail:
+        'Worth reviewing: keep only the words that appear on your physical signboard so automated Google filters do not flag extra keywords.',
+    };
+  }
+
+  if (isOverlong) {
+    return {
+      status: 'partial',
+      detail: `Name has ${wordCount} words (${trimmed.length} characters). Shorter signboard names are safer and easier to scan.`,
+    };
+  }
+
+  return {
+    status: 'pass',
+    detail: 'Clean signboard-style name with no risky promotional keywords.',
+  };
 }
 
 function scoreProfileSection(
@@ -168,8 +242,9 @@ function scoreProfileSection(
             : 'No website, Instagram, or WhatsApp link added.',
         };
 
+  const typeIsGeneric = !listing.primaryType || GENERIC_TYPES.has(listing.primaryType);
   const hasSpecificCategory =
-    Boolean(listing.primaryType) && !GENERIC_TYPES.has(listing.primaryType!);
+    !typeIsGeneric || Boolean(!listing.primaryType && listing.primaryTypeDisplayName);
 
   const categoryCheck: IndividualCheckResult = {
     id: 'profile_category',
@@ -182,15 +257,26 @@ function scoreProfileSection(
       : 'Category is missing or too generic.',
   };
 
+  const nameHygiene = analyzeDisplayNameHygiene(listing.displayName, bucket);
+  const nameHygieneCheck: IndividualCheckResult = {
+    id: 'profile_name_clean',
+    label: 'Name hygiene (suspension check)',
+    status: nameHygiene.status,
+    earnedPoints: nameHygiene.status === 'pass' ? 10 : nameHygiene.status === 'partial' ? 5 : 0,
+    maxPoints: 10,
+    detail: nameHygiene.detail,
+  };
+
   const checks = [
     statusCheck,
     phoneCheck,
     hoursCheck,
     websiteCheck,
     categoryCheck,
+    nameHygieneCheck,
   ];
   const score = normalizeSectionScore(checks);
-  const weightPercent = 30;
+  const weightPercent = SCORING_CONFIG.weights.profile;
 
   const missingCount = checks.filter((c) => c.status === 'fail').length;
   const oneLineSummary =
@@ -211,25 +297,13 @@ function scoreProfileSection(
 
 function scorePhotosSection(listing: PlaceListing): SectionScore {
   const count = listing.photos.length; // Google Places API (New) returns up to 10
-  let countPoints = 0;
-  let countStatus: IndividualCheckResult['status'] = 'fail';
-
-  if (count >= 8) {
-    countPoints = 75;
-    countStatus = 'pass';
-  } else if (count >= 4) {
-    countPoints = 50;
-    countStatus = 'partial';
-  } else if (count >= 1) {
-    countPoints = 25;
-    countStatus = 'partial';
-  }
+  const countTier = tier(count, SCORING_CONFIG.photos.countTiers);
 
   const countCheck: IndividualCheckResult = {
     id: 'photos_count',
     label: 'Photo count (up to 10 visible)',
-    status: countStatus,
-    earnedPoints: countPoints,
+    status: countTier.status,
+    earnedPoints: countTier.points,
     maxPoints: 75,
     detail:
       count === 0
@@ -258,7 +332,7 @@ function scorePhotosSection(listing: PlaceListing): SectionScore {
 
   const checks = [countCheck, qualityCheck];
   const score = normalizeSectionScore(checks);
-  const weightPercent = 15;
+  const weightPercent = 20;
 
   const oneLineSummary =
     count === 0
@@ -288,13 +362,13 @@ function scoreReviewsSection(listing: PlaceListing, nowMs = Date.now()): Section
     ratingPoints = 0;
     ratingStatus = 'fail';
   } else if (rating >= 4.3) {
-    ratingPoints = 40;
+    ratingPoints = interpolateLinear(rating, 4.3, 4.5, 36, 40);
     ratingStatus = 'pass';
   } else if (rating >= 3.8) {
-    ratingPoints = 28;
+    ratingPoints = interpolateLinear(rating, 3.8, 4.3, 24, 36);
     ratingStatus = 'partial';
   } else {
-    ratingPoints = 12;
+    ratingPoints = interpolateLinear(rating, 3.0, 3.8, 8, 24);
     ratingStatus = 'fail';
   }
 
@@ -315,11 +389,14 @@ function scoreReviewsSection(listing: PlaceListing, nowMs = Date.now()): Section
     volumePoints = 35;
     volumeStatus = 'pass';
   } else if (reviewCount >= 25) {
-    volumePoints = 25;
+    volumePoints = interpolateLinear(reviewCount, 25, 100, 22, 35);
     volumeStatus = 'partial';
   } else if (reviewCount >= 5) {
-    volumePoints = 14;
+    volumePoints = interpolateLinear(reviewCount, 5, 25, 10, 22);
     volumeStatus = 'partial';
+  } else if (reviewCount >= 1) {
+    volumePoints = interpolateLinear(reviewCount, 1, 5, 2, 10);
+    volumeStatus = 'fail';
   }
 
   const volumeCheck: IndividualCheckResult = {
@@ -338,25 +415,41 @@ function scoreReviewsSection(listing: PlaceListing, nowMs = Date.now()): Section
     return Number.isFinite(parsed) && nowMs - parsed <= ninetyDaysMs;
   });
 
+  const sampleCoversAll = reviewCount <= listing.reviews.length;
+  const recencyStatus: IndividualCheckResult['status'] = hasRecentReview
+    ? 'pass'
+    : sampleCoversAll
+      ? 'fail'
+      : 'na';
+
   const recencyCheck: IndividualCheckResult = {
     id: 'reviews_recency',
     label: 'Recent review activity',
-    status: hasRecentReview ? 'pass' : 'fail',
-    earnedPoints: hasRecentReview ? 25 : 0,
-    maxPoints: 25,
-    detail: hasRecentReview
-      ? 'At least one sampled review was posted in the last 90 days.'
-      : 'No recent reviews in the last 90 days among the 5 sampled reviews.',
+    status: recencyStatus,
+    earnedPoints: recencyStatus === 'pass' ? 25 : 0,
+    maxPoints: recencyStatus === 'na' ? 0 : 25,
+    detail:
+      recencyStatus === 'pass'
+        ? 'At least one sampled review was posted in the last 90 days.'
+        : recencyStatus === 'na'
+          ? 'Google shares only a few reviews, so recent activity can\'t be confirmed.'
+          : 'No recent reviews in the last 90 days.',
   };
 
   const checks = [ratingCheck, volumeCheck, recencyCheck];
   const score = normalizeSectionScore(checks);
-  const weightPercent = 35;
+  const weightPercent = 30;
 
   const oneLineSummary =
     reviewCount === 0
       ? 'No customer reviews yet — getting your first 10 reviews is top priority.'
-      : `${rating.toFixed(1)}★ across ${reviewCount} reviews${hasRecentReview ? ' with recent activity.' : ', but recent reviews are slowing down.'}`;
+      : `${rating.toFixed(1)}★ across ${reviewCount} reviews${
+          recencyStatus === 'pass'
+            ? ' with recent activity.'
+            : recencyStatus === 'na'
+              ? ' (recent review activity cannot be confirmed from sample).'
+              : ', but recent reviews are slowing down.'
+        }`;
 
   return {
     id: 'reviews',
@@ -393,7 +486,7 @@ function scoreCompetitivenessSection(
       .slice(0, 5),
   };
 
-  const weightPercent = 20;
+  const weightPercent = 15;
 
   if (competitors.length === 0) {
     return {
@@ -402,10 +495,11 @@ function scoreCompetitivenessSection(
         id: 'competitiveness',
         title: 'Local Competitiveness',
         weightPercent,
-        score: 50,
-        weightedContribution: 10,
+        score: 0,
+        weightedContribution: 0,
+        excluded: true,
         oneLineSummary:
-          'Not enough nearby listings in the same category to benchmark.',
+          'Not enough nearby listings in the same category to benchmark (excluded from score).',
         checks: [
           {
             id: 'comp_unavailable',
@@ -413,7 +507,7 @@ function scoreCompetitivenessSection(
             status: 'na',
             earnedPoints: 0,
             maxPoints: 0,
-            detail: 'No comparable nearby listings found within 2 km.',
+            detail: 'No comparable nearby listings found within 1 km.',
           },
         ],
       },
@@ -423,11 +517,19 @@ function scoreCompetitivenessSection(
   const listingRating = listing.rating ?? 0;
   const listingReviews = listing.userRatingCount ?? 0;
 
-  const ratingDiff = medianRating !== null ? listingRating - medianRating : 0;
-  const compRatingPoints =
-    ratingDiff >= 0.1 ? 50 : ratingDiff >= -0.2 ? 32 : 12;
-  const compRatingStatus: IndividualCheckResult['status'] =
-    ratingDiff >= 0.1 ? 'pass' : ratingDiff >= -0.2 ? 'partial' : 'fail';
+  const ratingDiff =
+    medianRating !== null ? Number((listingRating - medianRating).toFixed(2)) : 0;
+  const highRatingPass = listingRating >= 4.5 || ratingDiff >= -0.1;
+  const compRatingPoints = highRatingPass
+    ? 50
+    : ratingDiff >= -0.3
+      ? interpolateLinear(ratingDiff, -0.3, -0.1, 28, 46)
+      : interpolateLinear(ratingDiff, -0.8, -0.3, 10, 28);
+  const compRatingStatus: IndividualCheckResult['status'] = highRatingPass
+    ? 'pass'
+    : ratingDiff >= -0.3
+      ? 'partial'
+      : 'fail';
 
   const compRatingCheck: IndividualCheckResult = {
     id: 'comp_rating',
@@ -437,7 +539,9 @@ function scoreCompetitivenessSection(
     maxPoints: 50,
     detail:
       medianRating !== null
-        ? `Your ${listingRating.toFixed(1)}★ vs. nearby median ${medianRating.toFixed(1)}★.`
+        ? highRatingPass
+          ? `Your ${listingRating.toFixed(1)}★ matches or leads nearby listings (median ${medianRating.toFixed(1)}★).`
+          : `Your ${listingRating.toFixed(1)}★ vs. nearby median ${medianRating.toFixed(1)}★.`
         : 'Nearby ratings unavailable.',
   };
 
@@ -447,9 +551,10 @@ function scoreCompetitivenessSection(
       : listingReviews > 0
         ? 1
         : 0;
-  const compVolumePoints = ratio >= 1 ? 50 : ratio >= 0.5 ? 28 : 10;
+  const compVolumePoints =
+    ratio >= 1 ? 50 : interpolateLinear(ratio, 0, 1, 10, 50);
   const compVolumeStatus: IndividualCheckResult['status'] =
-    ratio >= 1 ? 'pass' : ratio >= 0.5 ? 'partial' : 'fail';
+    ratio >= 0.9 ? 'pass' : ratio >= 0.45 ? 'partial' : 'fail';
 
   const compVolumeCheck: IndividualCheckResult = {
     id: 'comp_reviews',
@@ -467,9 +572,11 @@ function scoreCompetitivenessSection(
   const score = normalizeSectionScore(checks);
 
   const oneLineSummary =
-    score >= 75
-      ? 'You are ahead of or matching most nearby listings.'
-      : 'Nearby listings currently have stronger ratings or more reviews.';
+    compRatingStatus === 'pass' && compVolumeStatus === 'pass'
+      ? 'Matching or leading nearby listings on rating and reviews.'
+      : compRatingStatus === 'pass'
+        ? 'Your rating is strong; building more reviews will help you beat nearby shops.'
+        : 'Nearby listings currently have stronger ratings or more reviews.';
 
   return {
     benchmark,
@@ -506,11 +613,32 @@ export function scoreListing(
     competitors,
   );
 
-  const sections = [profile, photos, reviews, competitiveness];
-  const overallScore = Math.round(
-    sections.reduce((sum, s) => sum + (s.score * s.weightPercent) / 100, 0),
+  const rawSections = [profile, photos, reviews, competitiveness];
+  const active = rawSections.filter((s) => !s.excluded);
+  const totalWeight = active.reduce((n, s) => n + s.weightPercent, 0);
+
+  const sections = rawSections.map((s) =>
+    s.excluded || totalWeight === 0
+      ? { ...s, weightedContribution: 0 }
+      : {
+          ...s,
+          weightedContribution: Number(
+            (((s.score * s.weightPercent) / totalWeight) * 100 / 100).toFixed(1),
+          ),
+        },
   );
-  const { band, label } = getScoreBand(overallScore);
+
+  const overallScore =
+    totalWeight > 0
+      ? Math.round(
+          active.reduce((n, s) => n + s.score * s.weightPercent, 0) / totalWeight,
+        )
+      : 0;
+
+  const isPermanentlyClosed = listing.businessStatus === 'CLOSED_PERMANENTLY';
+  const { band, label } = isPermanentlyClosed
+    ? { band: 'needs_work' as ScoreBand, label: 'Permanently closed' }
+    : getScoreBand(overallScore);
 
   return {
     categoryBucket,

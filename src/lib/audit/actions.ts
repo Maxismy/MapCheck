@@ -26,9 +26,22 @@ function websiteTipForBucket(bucket: ListingCategoryBucket): string {
   return 'Add your website, Instagram page, or a WhatsApp click-to-chat link (wa.me/91...) in the Website field so customers can reach you in one tap.';
 }
 
+const REVIEW_MILESTONES = [10, 25, 50, 100, 200] as const;
+
+export function getNextReviewMilestone(
+  currentCount: number,
+  medianCount: number | null,
+): number {
+  const next = REVIEW_MILESTONES.find((m) => m > currentCount) ?? currentCount + 25;
+  if (medianCount && medianCount > currentCount && medianCount < next) {
+    return Math.max(10, medianCount);
+  }
+  return next;
+}
+
 /**
- * Generates 5 to 10 deterministic, plain-language actions ranked by impact over effort.
- * Designed for $0 zero-LLM reliability; Step 3 can optionally polish wording via Gemini Flash.
+ * Generates up to 8 deterministic, plain-language actions ranked by impact over effort.
+ * Built for $0 zero-LLM reliability and separates direct listing findings from general tips.
  */
 export function generateDeterministicActions(
   listing: PlaceListing,
@@ -42,9 +55,47 @@ export function generateDeterministicActions(
 
   const actions: ActionItem[] = [];
 
+  if (checksById.get('profile_operational')?.status === 'fail') {
+    const isPermClosed = listing.businessStatus === 'CLOSED_PERMANENTLY';
+    actions.push({
+      id: 'act_reopen_shop',
+      kind: 'finding',
+      title: isPermClosed
+        ? 'Mark your listing as reopened on Google Maps'
+        : 'Confirm your shop is marked open (not temporarily closed)',
+      whatToDo:
+        'Open Google Maps -> "Your Business Profile" -> "Edit profile" -> "Business status" and switch the status back to Open.',
+      whyItMatters: isPermClosed
+        ? 'Google Maps shows a red Permanently Closed label and stops recommending your shop until you reopen it.'
+        : 'Visitors skip shops marked Temporarily Closed because they assume the store is shut.',
+      effort: 'low',
+      impact: 'high',
+      priorityScore: 100,
+      sectionId: 'profile',
+    });
+  }
+
+  const nameCheck = checksById.get('profile_name_clean');
+  if (nameCheck && (nameCheck.status === 'fail' || nameCheck.status === 'partial')) {
+    actions.push({
+      id: 'act_clean_name',
+      kind: 'finding',
+      title: 'Double-check your shop name for extra promotional words',
+      whatToDo:
+        'In "Edit profile" -> "Business name", check that every word matches your physical shop signboard without extra search words like "near me", "24x7", or "|" separators.',
+      whyItMatters:
+        'Keeping strictly to your real signboard name lowers the risk of automated Google Maps suspensions.',
+      effort: 'low',
+      impact: 'medium',
+      priorityScore: 74,
+      sectionId: 'profile',
+    });
+  }
+
   if (checksById.get('profile_hours')?.status === 'fail') {
     actions.push({
       id: 'act_hours',
+      kind: 'finding',
       title: 'Add your opening and closing hours',
       whatToDo:
         'Open Google Maps -> "Your Business Profile" -> "Edit profile" -> "Hours" and set your daily timings (plus Sunday/holiday timings).',
@@ -60,6 +111,7 @@ export function generateDeterministicActions(
   if (checksById.get('profile_phone')?.status === 'fail') {
     actions.push({
       id: 'act_phone',
+      kind: 'finding',
       title: 'Add a working phone or WhatsApp number',
       whatToDo:
         'Add your primary mobile or landline number under "Contact" in your Google Business Profile.',
@@ -75,12 +127,14 @@ export function generateDeterministicActions(
   const photoCheck = checksById.get('photos_count');
   if (photoCheck && (photoCheck.status === 'fail' || photoCheck.status === 'partial')) {
     const visible = listing.photos.length;
+    const missingPhotos = visible > 0 ? Math.max(3, 8 - visible) : undefined;
     actions.push({
       id: 'act_photos',
+      kind: 'finding',
       title:
         visible === 0
           ? 'Upload at least 6–8 clear photos'
-          : `Add ${Math.max(3, 8 - visible)} more bright photos`,
+          : `Add ${missingPhotos} more bright photos`,
       whatToDo: photoSuggestionsForBucket(bucket),
       whyItMatters:
         'Listings with sharp, recent photos look trustworthy and help visitors recognize your entrance immediately.',
@@ -88,17 +142,19 @@ export function generateDeterministicActions(
       impact: 'high',
       priorityScore: visible === 0 ? 94 : 84,
       sectionId: 'photos',
+      ...(missingPhotos ? { meta: { missingPhotos } } : {}),
     });
   }
 
   if (checksById.get('photos_quality')?.status === 'partial') {
     actions.push({
       id: 'act_photo_quality',
-      title: 'Replace blurry or dark photos with daylight shots',
+      kind: 'finding',
+      title: 'Add sharp, higher-resolution photos (720px+ wide)',
       whatToDo:
-        'Take photos outdoors in daylight with your phone camera held steady (avoid screenshots or WhatsApp-forwarded compressed images).',
+        'Current visible photos are under 720px wide; upload original camera photos instead of small thumbnails or compressed screenshots.',
       whyItMatters:
-        'Clear photos make a stronger first impression on Google Maps search results.',
+        'Higher-resolution photos stay crisp on large phones and give a stronger first impression on Google Maps.',
       effort: 'low',
       impact: 'medium',
       priorityScore: 72,
@@ -112,30 +168,41 @@ export function generateDeterministicActions(
     reviewVolumeCheck?.status !== 'pass' ||
     reviewRecencyCheck?.status === 'fail'
   ) {
-    const targetReviews =
-      competitors.medianReviewCount && competitors.medianReviewCount > (listing.userRatingCount ?? 0)
-        ? Math.max(15, competitors.medianReviewCount)
-        : 25;
+    const targetReviews = getNextReviewMilestone(
+      listing.userRatingCount ?? 0,
+      competitors.medianReviewCount,
+    );
 
     actions.push({
       id: 'act_get_reviews',
+      kind: 'finding',
       title: 'Ask happy customers for Google reviews each week',
       whatToDo:
         bucket === 'society'
-          ? `Share your Google Maps review link in the society WhatsApp group once and invite residents or regular visitors to leave honest feedback (aim toward ${targetReviews}+ reviews).`
-          : `Print your Google review QR code at the billing counter or share the review link on WhatsApp right after a good order (aim toward ${targetReviews}+ reviews).`,
+          ? `Share your Google Maps review link in the society WhatsApp group once and invite residents or regular visitors to leave honest feedback (next goal: ${targetReviews}+ reviews).`
+          : `Print your Google review QR code at the billing counter or share the review link on WhatsApp right after a good order (next goal: ${targetReviews}+ reviews).`,
       whyItMatters:
         'Both steady recent reviews and higher review counts help new customers choose you over nearby alternatives.',
       effort: 'medium',
       impact: 'high',
       priorityScore: 88,
       sectionId: 'reviews',
+      meta: {
+        targetReviews,
+        ...(bucket === 'society' ? { isSociety: true } : {}),
+      },
     });
   }
 
-  if (checksById.get('reviews_rating')?.status === 'fail') {
+  const ratingCheck = checksById.get('reviews_rating');
+  if (
+    ratingCheck?.status === 'fail' &&
+    (listing.userRatingCount ?? 0) > 0 &&
+    listing.rating
+  ) {
     actions.push({
       id: 'act_fix_rating',
+      kind: 'finding',
       title: 'Read your lowest-rated reviews and fix common complaints',
       whatToDo:
         'Check your 1-star and 2-star reviews to spot repeat issues (wait time, cleanliness, wrong pin, or behaviour) and address them directly.',
@@ -151,6 +218,7 @@ export function generateDeterministicActions(
   if (checksById.get('profile_website')?.status === 'fail') {
     actions.push({
       id: 'act_website',
+      kind: 'finding',
       title: 'Add a website, Instagram, or WhatsApp link',
       whatToDo: websiteTipForBucket(bucket),
       whyItMatters:
@@ -165,6 +233,7 @@ export function generateDeterministicActions(
   if (checksById.get('profile_category')?.status === 'fail') {
     actions.push({
       id: 'act_category',
+      kind: 'finding',
       title: 'Choose the most exact primary category',
       whatToDo:
         'In "Edit profile" -> "Business category", replace any generic label with the exact match (for example "Tea Store", "Kirana Store", or "Housing Society").',
@@ -177,12 +246,13 @@ export function generateDeterministicActions(
     });
   }
 
-  // Universal best-practice reminder (owner replies cannot be checked via public Places API)
+  // Universal best-practice tips (cannot be checked via public Places API)
   actions.push({
     id: 'act_reply_reviews',
+    kind: 'tip',
     title: 'Reply to your recent customer reviews',
     whatToDo:
-      'Open Google Maps -> "Reviews" and thank positive reviewers by name; reply politely to any complaints. (Note: public listing data does not show us whether you already replied.)',
+      'Open Google Maps -> "Reviews" and thank positive reviewers by name; reply politely to any complaints. (Public data does not show owner replies.)',
     whyItMatters:
       'Active owner replies build trust with new customers reading your reviews before visiting.',
     effort: 'low',
@@ -191,11 +261,12 @@ export function generateDeterministicActions(
     sectionId: 'reviews',
   });
 
-  // Ensure at least 5 useful actions even for high-scoring listings
+  // Pad with useful general tips when direct findings are few
   if (actions.length < 5) {
     actions.push(
       {
         id: 'act_verify_pin',
+        kind: 'tip',
         title: 'Double-check your map pin and entrance directions',
         whatToDo:
           'Tap "Directions" from a friend\'s phone 1 km away to confirm Google Maps leads straight to your gate or shopfront.',
@@ -208,6 +279,7 @@ export function generateDeterministicActions(
       },
       {
         id: 'act_fresh_photos',
+        kind: 'tip',
         title: 'Post 1–2 fresh photos every month',
         whatToDo:
           'Upload updated photos of seasonal items, new boards, or clean exteriors every few weeks.',
@@ -220,11 +292,12 @@ export function generateDeterministicActions(
       },
       {
         id: 'act_description_services',
+        kind: 'tip',
         title: 'Fill in your business description and services in the Maps app',
         whatToDo:
           'Inside your Google Business Profile, add a short 2-line description mentioning your area/landmark and key offerings.',
         whyItMatters:
-          'Helps visitors understand what you offer at a glance (not visible via public API, so check inside your owner app).',
+          'Helps visitors understand what you offer at a glance (not exposed via public API, so verify inside your owner app).',
         effort: 'low',
         impact: 'medium',
         priorityScore: 55,
@@ -232,6 +305,7 @@ export function generateDeterministicActions(
       },
       {
         id: 'act_holiday_hours',
+        kind: 'tip',
         title: 'Keep festival and holiday hours updated',
         whatToDo:
           'Before major festivals or public holidays, mark special hours in your Google Business Profile.',

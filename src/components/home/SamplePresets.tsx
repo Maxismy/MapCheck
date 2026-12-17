@@ -2,7 +2,8 @@
 
 import { ArrowUpRight, Star } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
-import { UI_COPY, type Lang } from '@/lib/content/i18n';
+import type { Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 import { cn } from '@/lib/utils/cn';
 import type { ScoreBand, SectionScore } from '@/types';
 
@@ -124,7 +125,7 @@ export function SamplePresets({
   loading,
   onSelectPreset,
 }: SamplePresetsProps) {
-  const copy = UI_COPY[lang];
+  const { ui: copy } = useLocaleBundle(lang);
   const [activeId, setActiveId] = useState<string>(SPECIMENS[0].id);
   const current = SPECIMENS.find((s) => s.id === activeId) ?? SPECIMENS[0];
   const visuals = bandVisuals(current.band);
