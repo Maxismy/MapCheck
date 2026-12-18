@@ -28,8 +28,11 @@ Visible/
 │   │   ├── error.tsx             # Global error boundary recovery UI
 │   │   ├── globals.css           # Tailwind v4 tokens, light/dark themes, WCAG focus & print CSS
 │   │   ├── icon.svg              # Neo-Brutalist brand icon (favicon & PWA SVG)
-│   │   ├── layout.tsx            # Root metadata, OpenGraph, Noto Sans fonts, ext-guard script
+│   │   ├── layout.tsx            # Root metadataBase, OpenGraph, Noto Sans fonts, ext-guard script
 │   │   ├── manifest.ts           # PWA Web App Manifest (SVG + 192/512 PNG icons + share_target)
+│   │   ├── opengraph-image.tsx   # Dynamic/build-time 1200x630 OpenGraph preview PNG (`next/og`)
+│   │   ├── robots.ts             # Crawler directives allowing public pages & blocking /api/ + /share
+│   │   ├── sitemap.ts            # XML sitemap covering /, /guides/*, /how-we-calculate, /privacy, /terms
 │   │   ├── loading.tsx           # Skeleton loader fallback
 │   │   ├── not-found.tsx         # 404 fallback page
 │   │   └── page.tsx              # Main SPA shell (Home scanner, "?q=" prefill & Report view)
@@ -39,7 +42,7 @@ Visible/
 │   │   │   ├── BrandLogo.tsx     # Brutalist SVG emblem + Home/Refresh link
 │   │   │   └── StaticPageShell.tsx # Shared layout frame for Trust & Methodology pages
 │   │   ├── home/
-│   │   │   ├── AppHeader.tsx     # Masthead, BrandLogo, 6-language bar, Light/Dark toggle
+│   │   │   ├── AppHeader.tsx     # Masthead, BrandLogo, 7-language bar, Light/Dark toggle
 │   │   │   ├── SamplePresets.tsx # Interactive 4-tab live specimen sheet
 │   │   │   └── ScannerForm.tsx   # Spotlight input bar + WCAG live status & guidance
 │   │   └── report/
@@ -53,7 +56,7 @@ Visible/
 │   │       └── theme.ts                # Score-band styles & WhatsApp/Maps share URL builders
 │   ├── lib/
 │   │   ├── audit/                # scoring-config.ts (SCORING_VERSION=1), scoring.ts, actions.ts, review-themes.ts, report.ts
-│   │   ├── config/env.ts         # Typed zod runtime env validation & safe mock fallback
+│   │   ├── config/               # env.ts (zod runtime validation) & site.ts (canonical public URL helper)
 │   │   ├── content/              # i18n-types.ts (`LANG_CODES`, `toBcp47Lang`), i18n.ts (7 langs), guides.ts, locales/, templates/
 │   │   ├── maps/link-resolver.ts # Google link parser, HTTPS short-link expansion & public DNS fallback
 │   │   ├── observability/        # Structured JSON logger with recursive/pattern secret redaction
@@ -117,4 +120,4 @@ Visible/
 | `lucide-react` | Accessible SVG icon pack |
 | `qrcode` | Offline local QR data-URI generation for counter posters |
 | `zod` | Runtime API request validation |
-| `vitest` | Unit test runner (`8` suites, `62` tests) |
+| `vitest` | Unit test runner (`8` suites, `63` tests) |

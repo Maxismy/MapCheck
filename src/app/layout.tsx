@@ -7,6 +7,7 @@ import {
   Noto_Sans_Telugu,
 } from 'next/font/google';
 import Script from 'next/script';
+import { getSiteUrl } from '@/lib/config/site';
 import './globals.css';
 
 const notoSans = Noto_Sans({
@@ -44,15 +45,29 @@ const notoKannada = Noto_Sans_Kannada({
   variable: '--font-noto-kannada',
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'MapCheck — Free Google Maps Shop Checkup',
   description:
-    'Paste your Google Maps link or type your shop name to get a simple checkup with clear steps in English, Hindi, Marathi, Tamil, Telugu, and Kannada.',
+    'Paste your Google Maps link or type your shop name to get a simple checkup with clear steps in English, Hinglish, Hindi, Marathi, Tamil, Telugu, and Kannada.',
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     title: 'MapCheck — Free Google Maps Shop Checkup',
     description:
-      'Get a free plain-language Google Maps listing checkup, counter review QR poster, and step-by-step fixes.',
+      'Get a free plain-language Google Maps listing checkup, counter review QR poster, 4-in-1 Starter Kit, and step-by-step fixes.',
     type: 'website',
+    url: '/',
+    siteName: 'MapCheck',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MapCheck — Free Google Maps Shop Checkup',
+    description:
+      'Free zero-login Google Maps visibility audit & step-by-step fixes in 7 Indian languages.',
   },
 };
 
