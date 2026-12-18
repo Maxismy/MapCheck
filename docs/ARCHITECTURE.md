@@ -43,11 +43,15 @@ Visible/
 │   ├── instrumentation.ts        # Next.js server boot hook: fail-fast runtime env validation
 │   ├── components/
 │   │   ├── common/
+│   │   │   ├── AeoToolkitSnippets.tsx # Shared AEO signals grid, 5-FAQ list & Schema JSON-LD disclosure
 │   │   │   ├── BrandLogo.tsx     # Brutalist SVG emblem + Home/Refresh link
 │   │   │   ├── PwaRegister.tsx   # Registers /sw.js WebAPK service worker in browser
+│   │   │   ├── SiteFooter.tsx    # Unified legal, trust & navigation footer across pages
 │   │   │   └── StaticPageShell.tsx # Shared layout frame for Trust & Methodology pages
 │   │   ├── create/
-│   │   │   └── CreateListingWizard.tsx # Guided $0 new-listing builder, name linter & video checklist
+│   │   │   ├── CreateListingWizard.tsx # Guided $0 new-listing builder, Readiness Meter & Video Checklist
+│   │   │   ├── WizardDetailsCard.tsx   # Step 1 shop inputs, custom category/hours & anti-suspension linter
+│   │   │   └── WizardSetupPackCard.tsx # Step 3 description, FAQs, Schema JSON-LD & WhatsApp helper pack
 │   │   ├── home/
 │   │   │   ├── AppHeader.tsx     # Masthead, BrandLogo, 7-language bar, Light/Dark toggle
 │   │   │   ├── SamplePresets.tsx # Interactive 4-tab live specimen sheet
@@ -75,7 +79,7 @@ Visible/
 │   │   ├── utils/calendar.ts     # Zero-backend Google Calendar URL & RFC 5545 .ics generator
 │   │   └── utils/cn.ts           # clsx + tailwind-merge helper
 │   ├── types/index.ts            # Shared TypeScript domain contracts
-│   └── __tests__/                # Vitest suites (9 suites, 71 tests covering AEO, resolver, scoring, security, providers, toolkit)
+│   └── __tests__/                # Vitest suites (9 suites, 72 tests covering AEO, resolver, scoring, security, providers, toolkit)
 ├── .env.example
 ├── .nvmrc
 ├── eslint.config.mjs
@@ -129,4 +133,4 @@ Visible/
 | `lucide-react` | Accessible SVG icon pack |
 | `qrcode` | Offline local QR data-URI generation for counter posters |
 | `zod` | Runtime API request validation |
-| `vitest` | Unit test runner (`9` suites, `71` tests) |
+| `vitest` | Unit test runner (`9` suites, `72` tests) |

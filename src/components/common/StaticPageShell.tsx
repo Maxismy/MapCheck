@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandLogo } from './BrandLogo';
+import { SiteFooter } from './SiteFooter';
 
 interface StaticPageShellProps {
   title: string;
@@ -75,24 +76,7 @@ export function StaticPageShell({
         <div className="space-y-6">{children}</div>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white/60 dark:border-emerald-950 dark:bg-[#0c1412]/80">
-        <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-slate-700 dark:text-slate-300 sm:flex-row sm:items-center sm:px-6">
-          <span>
-            MapCheck is an independent free utility — not affiliated with Google LLC.
-          </span>
-          <div className="flex flex-wrap items-center gap-4 font-semibold">
-            <Link href="/how-we-calculate" className="hover:underline">
-              How We Calculate
-            </Link>
-            <Link href="/privacy" className="hover:underline">
-              Privacy
-            </Link>
-            <Link href="/terms" className="hover:underline">
-              Terms
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter maxWidthClass="max-w-4xl" showCreateLink />
     </div>
   );
 }

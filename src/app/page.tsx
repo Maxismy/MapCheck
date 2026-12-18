@@ -1,7 +1,6 @@
 'use client';
 
 import { Check, MapPin, RotateCcw, Star } from 'lucide-react';
-import Link from 'next/link';
 import {
   useEffect,
   useMemo,
@@ -9,6 +8,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from 'react';
+import { SiteFooter } from '@/components/common/SiteFooter';
 import { AppHeader } from '@/components/home/AppHeader';
 import { SamplePresets } from '@/components/home/SamplePresets';
 import { ScannerForm } from '@/components/home/ScannerForm';
@@ -387,46 +387,14 @@ export default function HomePage() {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200/80 bg-white/60 dark:border-emerald-950 dark:bg-[#0c1412]/80">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-slate-700 dark:text-slate-300 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <span className="font-semibold text-slate-900 dark:text-slate-100">
-            MapCheck · {copy.tagline}
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link
-              href={`/create-listing?lang=${lang}`}
-              className="font-semibold text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
-            >
-              Create Listing
-            </Link>
-            <Link
-              href={`/guides?lang=${lang}`}
-              className="font-semibold text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
-            >
-              Guides
-            </Link>
-            <Link
-              href="/how-we-calculate"
-              className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
-            >
-              How We Calculate
-            </Link>
-            <Link
-              href="/privacy"
-              className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/terms"
-              className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
-            >
-              Terms
-            </Link>
-            <span>{copy.freeBadge}</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter
+        maxWidthClass="max-w-6xl"
+        lang={lang}
+        leftText={`MapCheck · ${copy.tagline}`}
+        trailingText={copy.freeBadge}
+        showCreateLink
+        includeNoPrint
+      />
     </div>
   );
 }
