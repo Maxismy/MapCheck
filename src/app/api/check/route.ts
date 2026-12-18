@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { buildVisibilityReportFromResolved } from '@/lib/audit/report';
-import { isLivePlacesEnabled } from '@/lib/config/env';
+import { getRuntimeConfig, isLivePlacesEnabled } from '@/lib/config/env';
 import { LANG_CODES } from '@/lib/content/i18n-types';
 import {
   LinkResolutionError,
@@ -9,7 +9,11 @@ import {
 } from '@/lib/maps/link-resolver';
 import { createRequestId, logEvent } from '@/lib/observability/logger';
 import { ProviderError } from '@/lib/providers/types';
-import { checkRateLimit, hashClientIp } from '@/lib/security/rate-limit';
+import {
+  checkGlobalDailyLiveQuota,
+  checkRateLimit,
+  hashClientIp,
+} from '@/lib/security/rate-limit';
 import {
   extractPlatformClientIp,
   readBoundedJsonBody,
@@ -101,6 +105,30 @@ export async function POST(request: NextRequest) {
             },
           },
         );
+      }
+
+      const cfg = getRuntimeConfig();
+      if (cfg.maxDailyLiveScans !== undefined) {
+        const dailyQuota = await checkGlobalDailyLiveQuota(cfg.maxDailyLiveScans);
+        if (!dailyQuota.allowed) {
+          logEvent('warn', 'check_daily_live_cap_reached', {
+            requestId,
+            maxDailyLiveScans: cfg.maxDailyLiveScans,
+          });
+          return NextResponse.json(
+            {
+              error:
+                "Today's free live Google Maps check limit has been reached to keep MapCheck 100% free. You can still explore all 4 sample shop previews below!",
+            },
+            {
+              status: 429,
+              headers: {
+                'Retry-After': String(dailyQuota.retryAfterSeconds),
+                'X-Request-Id': requestId,
+              },
+            },
+          );
+        }
       }
     }
 

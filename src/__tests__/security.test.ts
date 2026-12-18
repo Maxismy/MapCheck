@@ -99,8 +99,14 @@ describe('security, logger & config', () => {
     expect(() => parseAndValidateRuntimeEnv()).toThrow();
 
     vi.stubEnv('RATE_LIMIT_SECRET', '0123456789abcdef0123456789abcdef');
-    expect(parseAndValidateRuntimeEnv().rateLimitSecretConfigured).toBe(true);
+    vi.stubEnv('MAX_DAILY_LIVE_SCANS', '25');
+    const parsedCfg = parseAndValidateRuntimeEnv();
+    expect(parsedCfg.rateLimitSecretConfigured).toBe(true);
+    expect(parsedCfg.maxDailyLiveScans).toBe(25);
     expect(hashClientIp('203.0.113.42')).not.toBe(hashed);
+
+    vi.stubEnv('MAX_DAILY_LIVE_SCANS', '0');
+    expect(() => parseAndValidateRuntimeEnv()).toThrow();
   });
 
   it('redacts sensitive credential fields from structured JSON logs', () => {

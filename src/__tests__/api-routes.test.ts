@@ -220,4 +220,50 @@ describe('API route handlers', () => {
     expect(json.requestId).toBeTruthy();
     expect(infoSpy).not.toThrow();
   });
+
+  it('enforces MAX_DAILY_LIVE_SCANS across different IPs while keeping demo presets active', async () => {
+    vi.stubEnv('USE_MOCK_DATA', 'false');
+    vi.stubEnv('GOOGLE_PLACES_API_KEY', 'AIzaFakeLiveKey123456789012');
+    vi.stubEnv('MAX_DAILY_LIVE_SCANS', '2');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () =>
+        new Response(
+          JSON.stringify({
+            id: 'ChIJDailyCapTest123',
+            displayName: { text: 'Daily Cap Shop' },
+            types: ['store'],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const realUrl =
+      'https://www.google.com/maps/place/Daily+Cap+Shop/@12.9,77.6,17z/data=!3m1!4b1!4m6!3m5!1sChIJDailyCapTest123';
+
+    expect(
+      (await checkPost(makeCheckRequest({ input: realUrl }, '198.51.100.201'))).status,
+    ).toBe(200);
+    expect(
+      (await checkPost(makeCheckRequest({ input: realUrl }, '198.51.100.202'))).status,
+    ).toBe(200);
+
+    // 3rd request from a fresh IP hits global daily ceiling
+    const capHit = await checkPost(
+      makeCheckRequest({ input: realUrl }, '198.51.100.203'),
+    );
+    expect(capHit.status).toBe(429);
+    expect(Number(capHit.headers.get('retry-after'))).toBeGreaterThan(0);
+
+    // Sample demo preset continues working at $0 even when daily live cap is exhausted
+    const demoRes = await checkPost(
+      makeCheckRequest(
+        { input: 'https://maps.app.goo.gl/demo-chai', forceMock: true },
+        '198.51.100.203',
+      ),
+    );
+    expect(demoRes.status).toBe(200);
+  });
 });
