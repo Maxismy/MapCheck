@@ -187,3 +187,35 @@ export async function checkGlobalDailyLiveQuota(
     Math.min(maxPerDay, 5),
   );
 }
+
+/**
+ * Best-effort anonymous counter increment for privacy-safe aggregate metrics (no PII).
+ * Writes to Upstash Redis with bounded TTL when configured and silently skips if offline.
+ */
+export async function recordAnonymousCounter(
+  key: string,
+  ttlSeconds = 30 * 24 * 60 * 60,
+): Promise<void> {
+  if (!isUpstashConfigured()) return;
+
+  const { upstashRedisRestUrl, upstashRedisRestToken } = getRuntimeConfig();
+  if (!upstashRedisRestUrl || !upstashRedisRestToken) return;
+
+  const redisKey = `cnt:${key}`;
+  try {
+    await fetch(`${upstashRedisRestUrl}/pipeline`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(1500),
+      headers: {
+        Authorization: `Bearer ${upstashRedisRestToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        ['INCR', redisKey],
+        ['EXPIRE', redisKey, ttlSeconds, 'NX'],
+      ]),
+    });
+  } catch {
+    // Non-critical telemetry increment; never interrupt user requests
+  }
+}

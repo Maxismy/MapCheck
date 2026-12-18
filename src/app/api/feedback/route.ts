@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { LANG_CODES } from '@/lib/content/i18n-types';
 import { createRequestId, logEvent } from '@/lib/observability/logger';
-import { checkRateLimit, hashClientIp } from '@/lib/security/rate-limit';
+import { checkRateLimit, hashClientIp, recordAnonymousCounter } from '@/lib/security/rate-limit';
 import {
   extractPlatformClientIp,
   readBoundedJsonBody,
@@ -71,6 +71,9 @@ export async function POST(request: NextRequest) {
   }
 
   const campaignRef = sanitizeCampaignRef(parsed.data.ref);
+  const utcDay = new Date().toISOString().slice(0, 10);
+  await recordAnonymousCounter(`feedback_day:${utcDay}:${parsed.data.checkId}`);
+
   logEvent('info', 'check_feedback_flagged', {
     requestId,
     checkId: parsed.data.checkId,

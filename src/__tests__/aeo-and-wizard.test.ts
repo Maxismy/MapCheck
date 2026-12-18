@@ -6,7 +6,8 @@ import {
 } from '@/lib/audit/aeo';
 import { buildVisibilityReportFromResolved } from '@/lib/audit/report';
 import { analyzeDisplayNameHygiene } from '@/lib/audit/scoring';
-import { LANG_CODES } from '@/lib/content/i18n-types';
+import { loadLocale } from '@/lib/content/i18n';
+import { LANG_CODES, type WizardCategoryId } from '@/lib/content/i18n-types';
 
 describe('AEO signals & Create-Listing wizard helpers', () => {
   it('computes strong AEO readiness for well-populated demo listings', async () => {
@@ -119,5 +120,37 @@ describe('AEO signals & Create-Listing wizard helpers', () => {
         'society',
       ).status,
     ).toBe('pass');
+  });
+
+  it('provides prefix-free sample names, localized category/hour options, and helper copy across all 7 languages', async () => {
+    const categoryKeys: WizardCategoryId[] = [
+      'kirana',
+      'eatery',
+      'bakery',
+      'salon',
+      'pharmacy',
+      'tailor',
+      'repair',
+      'hardware',
+      'clinic',
+      'tuition',
+      'society',
+      'custom',
+    ];
+
+    for (const lang of LANG_CODES) {
+      const bundle = await loadLocale(lang);
+      const { ui } = bundle;
+      expect(ui.createDefaultSampleName.length).toBeGreaterThan(3);
+      expect(ui.createDefaultSampleName).not.toMatch(/^(e\.g\.|jaise|जैसे|उदा\.)/i);
+      expect(ui.createBackToScanner.length).toBeGreaterThan(5);
+      expect(ui.createHoursPresets).toHaveLength(5);
+      expect(ui.createHelperPackHeader(ui.createDefaultSampleName)).toContain(
+        ui.createDefaultSampleName,
+      );
+      for (const key of categoryKeys) {
+        expect(ui.createCategoryOptions[key].length).toBeGreaterThan(3);
+      }
+    }
   });
 });
