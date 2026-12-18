@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import robots from '@/app/robots';
+import sitemap from '@/app/sitemap';
 import { normalizeInstagramHandle } from '@/components/report/ReviewToolsCard';
 import { buildHelperWhatsAppUrl } from '@/components/report/theme';
 import { extractReviewThemes } from '@/lib/audit/review-themes';
+import { getSiteUrl } from '@/lib/config/site';
 import { loadLocale } from '@/lib/content/i18n';
 import {
   detectLanguageFromTags,
@@ -14,6 +17,10 @@ import {
 
 describe('toolkit helpers (calendar reminder & helper WhatsApp share)', () => {
   const fixedNow = Date.UTC(2026, 11, 17, 12, 0, 0);
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('builds valid Google Calendar URL and RFC 5545 .ics reminder 30 days ahead', () => {
     const gcal = buildGoogleCalendarReminderUrl({
@@ -99,5 +106,20 @@ describe('toolkit helpers (calendar reminder & helper WhatsApp share)', () => {
 
     expect(normalizeInstagramHandle('@my_chai.shop')).toBe('my_chai.shop');
     expect(normalizeInstagramHandle('javascript:alert(1)')).toBeNull();
+  });
+
+  it('generates canonical site URL, robots directives, and sitemap entries cleanly', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://mapcheck.in/');
+    expect(getSiteUrl()).toBe('https://mapcheck.in');
+
+    const robotsConfig = robots();
+    expect(robotsConfig.sitemap).toBe('https://mapcheck.in/sitemap.xml');
+
+    const urls = sitemap().map((entry) => entry.url);
+    expect(urls).toContain('https://mapcheck.in');
+    expect(urls).toContain('https://mapcheck.in/guides/hours');
+    expect(urls).toContain('https://mapcheck.in/how-we-calculate');
+    expect(urls).toContain('https://mapcheck.in/privacy');
+    expect(urls).toContain('https://mapcheck.in/terms');
   });
 });

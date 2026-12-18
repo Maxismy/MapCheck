@@ -10,7 +10,7 @@
       <img src="https://github.com/Maxismy/MapCheck/actions/workflows/ci.yml/badge.svg" alt="CI status" />
     </a>
     <img src="https://img.shields.io/badge/Languages-7_Indian_Scripts_%2B_Hinglish-065f46" alt="7 Languages" />
-    <img src="https://img.shields.io/badge/Tests-62_Passing_(8_Suites)-0f766e" alt="62 Tests Passing" />
+    <img src="https://img.shields.io/badge/Tests-63_Passing_(8_Suites)-0f766e" alt="63 Tests Passing" />
     <img src="https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-115e59" alt="WCAG 2.2 AA" />
     <img src="https://img.shields.io/badge/Dependencies-0_Vulnerabilities-047857" alt="0 Vulnerabilities" />
   </p>
@@ -139,6 +139,7 @@ Open **`http://localhost:3000`** (`Node >= 22`, recommended `24` via [`.nvmrc`](
 | `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST token (paired with URL above). |
 | `RATE_LIMIT_SECRET` | Required when Upstash is enabled | Dedicated `32+` char secret (`openssl rand -hex 32`) for `HMAC-SHA256` IP hashing (fails fast at build/boot if missing with Upstash). |
 | `HEALTHCHECK_TOKEN` | Optional (recommended in prod) | Bearer token (`Authorization: Bearer ...` or `x-healthcheck-token`) unlocking `mode`, `rateLimiter`, `rateLimitSecretConfigured`, and `scoringVersion` on `GET /api/health`. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Canonical public origin (e.g. `https://mapcheck.in`) for OpenGraph link previews, `robots.txt`, and `sitemap.xml` (auto-falls back to Vercel production URL). |
 
 ---
 
@@ -147,8 +148,8 @@ Open **`http://localhost:3000`** (`Node >= 22`, recommended `24` via [`.nvmrc`](
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint (zero non-null assertions enforced)
-npm test            # Vitest (8 suites, 62 tests)
-npm run build       # Production Next.js build (19 routes)
+npm test            # Vitest (8 suites, 63 tests)
+npm run build       # Production Next.js build (22 routes)
 ```
 
 <details>
