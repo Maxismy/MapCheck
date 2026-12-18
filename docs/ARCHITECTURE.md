@@ -86,7 +86,7 @@ Visible/
 2. **Payload & Schema Validation:** Enforces an `8 KB` (`8192`-byte) body cap (`413` on overshoot), then `CheckRequestSchema` (`zod`) validates JSON (`input` string `<= 2000` chars, optional `forceMock`).
 3. **Dual-Tier Fixed-Window Rate Limiting:** `extractPlatformClientIp` prefers platform-set headers (`x-vercel-forwarded-for`, `cf-connecting-ip`, `x-real-ip`), and `hashClientIp` computes a keyed `HMAC-SHA256` prefix using only `RATE_LIMIT_SECRET` (never reusing API keys; per-boot random secret fallback in unconfigured local/test runs).
    - **Burst tier:** `60 req/min` across parsing & demo requests so invalid URLs never burn live quota.
-   - **Live tier:** `10 req/hr` charged **only after** link resolution succeeds and live Google Places mode is active (restricting `forceMock` strictly to built-in `mock_demo-*` presets). If Upstash Redis errors, live lookups fail closed to a strict `3 req/hr` in-memory cap.
+   - **Live tier:** `10 req/hr` per IP charged **only after** link resolution succeeds and live Google Places mode is active (restricting `forceMock` strictly to built-in `mock_demo-*` presets), plus an optional **`MAX_DAILY_LIVE_SCANS`** global daily circuit-breaker (`global_live_day:YYYY-MM-DD`) so total monthly scans stay strictly under Google's `1,000` free/mo cap. If Upstash Redis errors, live lookups fail closed to strict in-memory caps (`3/hr` per IP, max `5` global).
 4. **Input Resolution (`resolveListingInput`):**
    - Plain text (`>= 3` chars, no URL) → `resolutionMethod: 'text_search'`.
    - Google URL / schemeless short link → `resolveMapsLink` upgrades `http:` redirect hops to `https:` and expands up to 6 hops across curated hosts (`share.google`, `g.co`, `g.page`, `maps.app.goo.gl`, `goo.gl`, and `/share.google` / `/url` / `/kgs`), falling back to `8.8.8.8` / `1.1.1.1` DNS if local ISP DNS blackholes short links.
@@ -120,4 +120,4 @@ Visible/
 | `lucide-react` | Accessible SVG icon pack |
 | `qrcode` | Offline local QR data-URI generation for counter posters |
 | `zod` | Runtime API request validation |
-| `vitest` | Unit test runner (`8` suites, `63` tests) |
+| `vitest` | Unit test runner (`8` suites, `64` tests) |

@@ -7,6 +7,7 @@ export interface AppRuntimeConfig {
   upstashRedisRestUrl?: string;
   upstashRedisRestToken?: string;
   rateLimitSecretConfigured: boolean;
+  maxDailyLiveScans?: number;
 }
 
 const RuntimeEnvSchema = z
@@ -37,6 +38,15 @@ const RuntimeEnvSchema = z
       .trim()
       .optional()
       .transform((v) => (v && v.length > 0 ? v : undefined)),
+    MAX_DAILY_LIVE_SCANS: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? Number(v) : undefined))
+      .refine(
+        (n) => n === undefined || (Number.isInteger(n) && n >= 1 && n <= 10000),
+        'MAX_DAILY_LIVE_SCANS must be an integer between 1 and 10000.',
+      ),
   })
   .refine(
     (e) =>
@@ -59,6 +69,7 @@ export function parseAndValidateRuntimeEnv(): AppRuntimeConfig {
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET,
+    MAX_DAILY_LIVE_SCANS: process.env.MAX_DAILY_LIVE_SCANS,
   });
 
   return {
@@ -70,6 +81,7 @@ export function parseAndValidateRuntimeEnv(): AppRuntimeConfig {
     rateLimitSecretConfigured: Boolean(
       parsed.RATE_LIMIT_SECRET && parsed.RATE_LIMIT_SECRET.length >= 32,
     ),
+    maxDailyLiveScans: parsed.MAX_DAILY_LIVE_SCANS,
   };
 }
 
@@ -81,6 +93,7 @@ export function getRuntimeConfig(): AppRuntimeConfig {
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET,
+    MAX_DAILY_LIVE_SCANS: process.env.MAX_DAILY_LIVE_SCANS,
   });
 
   if (parsed.success) {
@@ -93,11 +106,14 @@ export function getRuntimeConfig(): AppRuntimeConfig {
       rateLimitSecretConfigured: Boolean(
         parsed.data.RATE_LIMIT_SECRET && parsed.data.RATE_LIMIT_SECRET.length >= 32,
       ),
+      maxDailyLiveScans: parsed.data.MAX_DAILY_LIVE_SCANS,
     };
   }
 
   // Fallback safely to mock mode when live env validation fails (never silently enable live with bad config)
   const rawSecret = process.env.RATE_LIMIT_SECRET?.trim();
+  const rawMaxDaily = process.env.MAX_DAILY_LIVE_SCANS?.trim();
+  const parsedMaxDaily = rawMaxDaily ? Number(rawMaxDaily) : undefined;
   return {
     nodeEnv: process.env.NODE_ENV || 'development',
     useMockDataFlag: true,
@@ -105,6 +121,13 @@ export function getRuntimeConfig(): AppRuntimeConfig {
     upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL?.trim() || undefined,
     upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || undefined,
     rateLimitSecretConfigured: Boolean(rawSecret && rawSecret.length >= 32),
+    maxDailyLiveScans:
+      parsedMaxDaily !== undefined &&
+      Number.isInteger(parsedMaxDaily) &&
+      parsedMaxDaily >= 1 &&
+      parsedMaxDaily <= 10000
+        ? parsedMaxDaily
+        : undefined,
   };
 }
 

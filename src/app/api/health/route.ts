@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
       mode: isLivePlacesEnabled() ? 'google_places' : 'mock',
       rateLimiter: isUpstashConfigured() ? 'upstash_redis' : 'in_memory',
       rateLimitSecretConfigured: cfg.rateLimitSecretConfigured,
+      maxDailyLiveScans: cfg.maxDailyLiveScans ?? null,
       scoringVersion: SCORING_VERSION,
       timestamp: new Date().toISOString(),
     },

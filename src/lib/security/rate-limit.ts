@@ -169,3 +169,21 @@ export async function checkRateLimit(
     return checkInMemoryRateLimit(key, strictFallbackCap, windowMs);
   }
 }
+
+/**
+ * Global circuit-breaker capping total live Google Places lookups per UTC day across all IPs,
+ * keeping monthly usage strictly inside Google's 1,000-call free tier ($0).
+ */
+export async function checkGlobalDailyLiveQuota(
+  maxPerDay: number,
+  nowMs = Date.now(),
+): Promise<RateLimitResult> {
+  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
+  const windowMs = 24 * 60 * 60 * 1000;
+  return checkRateLimit(
+    `global_live_day:${utcDay}`,
+    maxPerDay,
+    windowMs,
+    Math.min(maxPerDay, 5),
+  );
+}
