@@ -10,7 +10,7 @@
       <img src="https://github.com/Maxismy/MapCheck/actions/workflows/ci.yml/badge.svg" alt="CI status" />
     </a>
     <img src="https://img.shields.io/badge/Languages-7_Indian_Scripts_%2B_Hinglish-065f46" alt="7 Languages" />
-    <img src="https://img.shields.io/badge/Tests-64_Passing_(8_Suites)-0f766e" alt="64 Tests Passing" />
+    <img src="https://img.shields.io/badge/Tests-69_Passing_(9_Suites)-0f766e" alt="69 Tests Passing" />
     <img src="https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-115e59" alt="WCAG 2.2 AA" />
     <img src="https://img.shields.io/badge/Dependencies-0_Vulnerabilities-047857" alt="0 Vulnerabilities" />
   </p>
@@ -83,6 +83,8 @@ Most local shops and co-operative housing societies lose walk-in customers and d
 - **1,200+ Template Shop Descriptions:** Deterministic `8 × 6 × 5 × 5 = 1,200` unique descriptions per category across all 7 languages, plus a 4-photo daylight shot checklist.
 - **Counter Review Poster & 4-in-1 Starter Kit:** Offline `qrcode` generation for a printable counter Review QR poster (`print-poster-only`) and a **4-QR A4 Starter Kit** (`Google Review`, `Maps Directions`, `WhatsApp Chat`, `Instagram` — `print-kit-only`).
 - **WhatsApp Website Builder & Review Replies:** Validates 10-digit Indian mobile numbers (`wa.me/91...`) for shops with no website, detects zero-AI **Review Themes** (`parking`, `price`, `cleanliness`, `wait`, `staff`, `quality`), offers copyable positive/negative review replies, and links to localized step-by-step guides (`/guides`).
+- **Guided New-Listing Builder (`/create-listing`):** Offline `$0` setup wizard consuming zero Google Places API quota—checks signboard names against keyword spam filters, prepares opening hours, `wa.me/91...` links, and descriptions, walks through a 3-point **Google Video Verification Prep Checklist**, and exports a WhatsApp setup pack for helpers.
+- **Zero-AI Answer Engine / AI Search Optimization (AEO):** Computes deterministic `0–100` AEO readiness across 5 entity/area/hours/contact/review signals, generates 5 localized customer Q&As for Google Business Profile Q&A, and exports ready-to-paste `Schema.org LocalBusiness + FAQPage` JSON-LD with zero LLM API keys.
 
 ---
 
@@ -149,8 +151,8 @@ Open **`http://localhost:3000`** (`Node >= 22`, recommended `24` via [`.nvmrc`](
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint (zero non-null assertions enforced)
-npm test            # Vitest (8 suites, 64 tests)
-npm run build       # Production Next.js build (22 routes)
+npm test            # Vitest (9 suites, 69 tests)
+npm run build       # Production Next.js build (23 static/dynamic targets)
 ```
 
 <details>
@@ -158,13 +160,13 @@ npm run build       # Production Next.js build (22 routes)
 
 - [`docs/PRD.md`](./docs/PRD.md) — Product requirements, accessibility mandate, scoring overview, and v1.5/v2 roadmap
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — Full directory map, `POST /api/check` lifecycle, SSRF rules, and pre-hydration guard
-- [`src/app/`](./src/app/) — App Router routes (`/`, `/guides`, `/guides/[slug]`, `/how-we-calculate`, `/privacy`, `/terms`, `/share`, `/api/*`)
-- [`src/lib/audit/`](./src/lib/audit/) — `scoring-config.ts`, `scoring.ts`, `actions.ts`, `review-themes.ts`, `report.ts`
+- [`src/app/`](./src/app/) — App Router routes (`/`, `/create-listing`, `/guides`, `/guides/[slug]`, `/how-we-calculate`, `/privacy`, `/terms`, `/share`, `/api/*`)
+- [`src/lib/audit/`](./src/lib/audit/) — `scoring-config.ts`, `scoring.ts`, `aeo.ts`, `actions.ts`, `review-themes.ts`, `report.ts`
 - [`src/lib/content/`](./src/lib/content/) — Modular 7-language UI bundles (`locales/`), description `templates/`, `guides.ts`, and `use-locale.ts`
 - [`src/lib/maps/link-resolver.ts`](./src/lib/maps/link-resolver.ts) — Universal Google Maps link expander + SSRF/DNS guardrails
 - [`src/lib/providers/`](./src/lib/providers/) — `MockDataProvider` and `zod`-validated `GooglePlacesProvider`
 - [`src/lib/security/`](./src/lib/security/) — `rate-limit.ts` (`HMAC-SHA256`) and `request-helpers.ts`
-- [`src/__tests__/`](./src/__tests__/) — 8 Vitest suites (`api-routes`, `contracts`, `description-generator`, `link-resolver`, `providers`, `scoring`, `security`, `toolkit-helpers`)
+- [`src/__tests__/`](./src/__tests__/) — 9 Vitest suites (`aeo-and-wizard`, `api-routes`, `contracts`, `description-generator`, `link-resolver`, `providers`, `scoring`, `security`, `toolkit-helpers`)
 
 </details>
 

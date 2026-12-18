@@ -24,6 +24,12 @@ export function StaticPageShell({
           <BrandLogo />
           <nav aria-label="Trust and methodology links" className="flex flex-wrap gap-3 text-xs font-semibold">
             <Link
+              href="/create-listing"
+              className="rounded-lg px-2.5 py-1.5 text-emerald-900 hover:bg-emerald-50 hover:text-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-200"
+            >
+              Create Listing
+            </Link>
+            <Link
               href="/how-we-calculate"
               className="rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-emerald-950/60 dark:hover:text-slate-50"
             >
