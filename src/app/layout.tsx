@@ -7,6 +7,7 @@ import {
   Noto_Sans_Telugu,
 } from 'next/font/google';
 import Script from 'next/script';
+import { PwaRegister } from '@/components/common/PwaRegister';
 import { getSiteUrl } from '@/lib/config/site';
 import './globals.css';
 
@@ -91,6 +92,7 @@ export default function RootLayout({
         className="studio-canvas paper-grain min-h-screen text-slate-900"
       >
         <Script src="/ext-guard.js" strategy="beforeInteractive" />
+        <PwaRegister />
         {children}
       </body>
     </html>

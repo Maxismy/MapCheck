@@ -6,14 +6,17 @@
 Visible/
 ├── .github/
 │   ├── dependabot.yml            # Weekly npm & GitHub Actions dependency updates
-│   └── workflows/ci.yml          # CI: typecheck, lint, test, npm audit, build
+│   └── workflows/
+│       ├── ci.yml                # CI: typecheck, lint, test, npm audit, build
+│       └── uptime.yml            # Scheduled 2-hour live /api/health + mode monitor
 ├── docs/
 │   ├── ARCHITECTURE.md           # System design, request lifecycle, & security controls
 │   └── PRD.md                    # Product Requirements Document (v1.0)
 ├── public/
 │   ├── ext-guard.js              # Pre-hydration theme initializer & extension attribute guard
 │   ├── icon-192.png              # PWA standard icon (192x192)
-│   └── icon-512.png              # PWA maskable icon (512x512)
+│   ├── icon-512.png              # PWA standard + maskable icon (512x512)
+│   └── sw.js                     # Minimal WebAPK Service Worker for Android share_target
 ├── src/
 │   ├── app/
 │   │   ├── api/
@@ -40,6 +43,7 @@ Visible/
 │   ├── components/
 │   │   ├── common/
 │   │   │   ├── BrandLogo.tsx     # Brutalist SVG emblem + Home/Refresh link
+│   │   │   ├── PwaRegister.tsx   # Registers /sw.js WebAPK service worker in browser
 │   │   │   └── StaticPageShell.tsx # Shared layout frame for Trust & Methodology pages
 │   │   ├── home/
 │   │   │   ├── AppHeader.tsx     # Masthead, BrandLogo, 7-language bar, Light/Dark toggle

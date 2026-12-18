@@ -6,7 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'MapCheck',
     description:
       'Paste your Google Maps link or type your shop name to get a simple checkup and clear steps to attract more customers.',
+    id: '/',
     start_url: '/',
+    scope: '/',
     display: 'standalone',
     background_color: '#f8fafc',
     theme_color: '#047857',
@@ -14,6 +16,12 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         src: '/icon-192.png',
         sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/icon-512.png',
+        sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
