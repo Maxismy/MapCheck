@@ -13,6 +13,9 @@ import { SectionMatrix } from './SectionMatrix';
 const ShopDescriptionCard = dynamic(
   () => import('./ShopDescriptionCard').then((m) => m.ShopDescriptionCard),
 );
+const AeoReadinessCard = dynamic(
+  () => import('./AeoReadinessCard').then((m) => m.AeoReadinessCard),
+);
 const ReviewToolsCard = dynamic(
   () => import('./ReviewToolsCard').then((m) => m.ReviewToolsCard),
 );
@@ -88,6 +91,7 @@ export function ReportView({
             bucket={report.categoryBucket}
             lang={lang}
           />
+          <AeoReadinessCard report={report} lang={lang} />
           <ReviewToolsCard listing={report.listing} lang={lang} />
         </div>
       </div>

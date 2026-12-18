@@ -1,8 +1,7 @@
 'use client';
 
-'use client';
-
-import { ArrowRight, CheckCircle2, Loader2, Search, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, Search, Store, X } from 'lucide-react';
+import Link from 'next/link';
 import type { FormEvent } from 'react';
 import type { Lang } from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
@@ -145,6 +144,22 @@ export function ScannerForm({
           />
           <span>{copy.howToStep2}</span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm dark:border-emerald-900/70 dark:bg-emerald-950/40">
+        <span className="inline-flex items-center gap-2 font-medium text-slate-800 dark:text-slate-200">
+          <Store
+            className="h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+          {copy.homeCreateCtaPrompt}
+        </span>
+        <Link
+          href={`/create-listing?lang=${lang}`}
+          className="inline-flex min-h-[40px] items-center font-bold text-emerald-900 underline decoration-emerald-700/50 underline-offset-4 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
+        >
+          {copy.homeCreateCtaBtn}
+        </Link>
       </div>
     </div>
   );

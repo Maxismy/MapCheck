@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildShopAeoFaqs,
+  buildShopJsonLd,
+  computeAeoSignals,
+} from '@/lib/audit/aeo';
+import { buildVisibilityReportFromResolved } from '@/lib/audit/report';
+import { analyzeDisplayNameHygiene } from '@/lib/audit/scoring';
+import { LANG_CODES } from '@/lib/content/i18n-types';
+
+describe('AEO signals & Create-Listing wizard helpers', () => {
+  it('computes strong AEO readiness for well-populated demo listings', async () => {
+    const { report } = await buildVisibilityReportFromResolved(
+      {
+        originalInput: 'https://maps.app.goo.gl/demo-salon',
+        extractedUrl: 'https://maps.app.goo.gl/demo-salon',
+        resolvedUrl: 'https://maps.app.goo.gl/demo-salon',
+        placeId: 'mock_demo-salon',
+        resolutionMethod: 'mock_preset',
+      },
+      { forceMock: true },
+    );
+
+    const aeo = computeAeoSignals(report, 'en');
+    expect(aeo.score).toBe(100);
+    expect(aeo.checks.every((c) => c.passed)).toBe(true);
+    expect(aeo.promptExample.toLowerCase()).toContain('open now');
+  });
+
+  it('penalizes AEO entity check when a listing is permanently closed', async () => {
+    const { report } = await buildVisibilityReportFromResolved(
+      {
+        originalInput: 'https://maps.app.goo.gl/demo-salon',
+        extractedUrl: 'https://maps.app.goo.gl/demo-salon',
+        resolvedUrl: 'https://maps.app.goo.gl/demo-salon',
+        placeId: 'mock_demo-salon',
+        resolutionMethod: 'mock_preset',
+      },
+      { forceMock: true },
+    );
+    report.isPermanentlyClosed = true;
+
+    const aeo = computeAeoSignals(report, 'en');
+    const entityCheck = aeo.checks.find((c) => c.id === 'entity');
+    expect(entityCheck?.passed).toBe(false);
+    expect(aeo.score).toBe(80);
+  });
+
+  it('generates 5 localized AEO FAQs across all 7 languages', () => {
+    for (const lang of LANG_CODES) {
+      const faqs = buildShopAeoFaqs({
+        shopName: 'Ramesh Kirana Store',
+        categoryLabel: 'Grocery Store',
+        bucket: 'shop',
+        area: 'Kothrud, Pune',
+        phone: '+91 9876543210',
+        hoursText: '9:00 AM – 9:00 PM',
+        lang,
+      });
+
+      expect(faqs).toHaveLength(5);
+      for (const item of faqs) {
+        expect(item.q.length).toBeGreaterThan(10);
+        expect(item.a.length).toBeGreaterThan(15);
+        expect(item.q).toContain('Ramesh Kirana Store');
+      }
+    }
+  });
+
+  it('builds valid Schema.org LocalBusiness + FAQPage JSON-LD', () => {
+    const faqs = buildShopAeoFaqs({
+      shopName: 'Ganesh Tea Stall',
+      categoryLabel: 'Tea Stall & Cafe',
+      bucket: 'eatery',
+      area: 'Indiranagar, Bengaluru',
+      phone: '+91 9876543210',
+      hoursText: '7:00 AM – 10:00 PM',
+      lang: 'en',
+    });
+
+    const raw = buildShopJsonLd({
+      shopName: 'Ganesh Tea Stall',
+      categoryLabel: 'Tea Stall & Cafe',
+      bucket: 'eatery',
+      area: 'Indiranagar, Bengaluru',
+      phone: '+91 9876543210',
+      hoursText: '7:00 AM – 10:00 PM',
+      websiteUrl: 'https://wa.me/919876543210',
+      faqs,
+    });
+
+    const parsed = JSON.parse(raw) as {
+      '@context': string;
+      '@graph': Array<Record<string, unknown>>;
+    };
+
+    expect(parsed['@context']).toBe('https://schema.org');
+    expect(parsed['@graph']).toHaveLength(2);
+    expect(parsed['@graph'][0]['@type']).toBe('FoodEstablishment');
+    expect(parsed['@graph'][0].name).toBe('Ganesh Tea Stall');
+    expect(parsed['@graph'][0].telephone).toBe('+91 9876543210');
+    expect(parsed['@graph'][0].url).toBe('https://wa.me/919876543210');
+    expect(parsed['@graph'][1]['@type']).toBe('FAQPage');
+    expect(Array.isArray(parsed['@graph'][1].mainEntity)).toBe(true);
+    expect((parsed['@graph'][1].mainEntity as unknown[]).length).toBe(5);
+  });
+
+  it('reuses display name hygiene rules cleanly for the new-listing wizard', () => {
+    expect(analyzeDisplayNameHygiene('Ramesh Kirana Store', 'shop').status).toBe(
+      'pass',
+    );
+    expect(
+      analyzeDisplayNameHygiene('Best Ramesh Kirana 24x7 | Cheapest', 'shop')
+        .status,
+    ).toBe('partial');
+    expect(
+      analyzeDisplayNameHygiene(
+        'Sunshine Residency Co-operative Housing Society Phase Two Limited',
+        'society',
+      ).status,
+    ).toBe('pass');
+  });
+});

@@ -186,6 +186,42 @@ export interface UiCopySet {
   starterKitAddWaHint: string;
   starterKitAddInstaHint: string;
   starterKitPrintBtn: string;
+  // AI Search / AEO Readiness
+  aeoTitle: string;
+  aeoSubtitle: string;
+  aeoScoreLabel: (score: number) => string;
+  aeoPromptLabel: string;
+  aeoFaqTitle: string;
+  aeoFaqCopyBtn: string;
+  aeoSchemaTitle: string;
+  aeoSchemaCopyBtn: string;
+  aeoSignals: {
+    entity: string;
+    area: string;
+    hours: string;
+    contact: string;
+    proof: string;
+  };
+  // Guided Create Google Listing Wizard (/create-listing)
+  homeCreateCtaPrompt: string;
+  homeCreateCtaBtn: string;
+  createPageTitle: string;
+  createPageSubtitle: string;
+  createZeroQuotaNote: string;
+  createStepDetailsTitle: string;
+  createShopNameLabel: string;
+  createShopNamePlaceholder: string;
+  createNameCleanOk: string;
+  createCategoryLabel: string;
+  createAreaLabel: string;
+  createAreaPlaceholder: string;
+  createPhoneLabel: string;
+  createHoursLabel: string;
+  createVerifyTitle: string;
+  createVerifyItems: readonly [string, string, string];
+  createPackTitle: string;
+  createOpenGoogleBtn: string;
+  createShareHelperBtn: string;
 }
 
 export interface LocaleBundle {

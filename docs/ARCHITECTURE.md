@@ -24,6 +24,7 @@ Visible/
 │   │   │   ├── feedback/route.ts # POST /api/feedback — anonymous per-check calibration signal
 │   │   │   └── health/route.ts   # GET /api/health — mode, limiter, secret status & scoringVersion
 │   │   ├── guides/               # Step-by-step multilingual shopkeeper guides (/guides, /guides/[slug])
+│   │   ├── create-listing/       # $0 client-side Create Google Listing wizard + Video Verification checklist
 │   │   ├── how-we-calculate/     # Scoring weights, N/A rules, changelog & "what we can't see"
 │   │   ├── privacy/              # Zero-account privacy policy, localStorage keys & Google attribution
 │   │   ├── terms/                # Free utility terms of use & non-affiliation statement
@@ -35,7 +36,7 @@ Visible/
 │   │   ├── manifest.ts           # PWA Web App Manifest (SVG + 192/512 PNG icons + share_target)
 │   │   ├── opengraph-image.tsx   # Dynamic/build-time 1200x630 OpenGraph preview PNG (`next/og`)
 │   │   ├── robots.ts             # Crawler directives allowing public pages & blocking /api/ + /share
-│   │   ├── sitemap.ts            # XML sitemap covering /, /guides/*, /how-we-calculate, /privacy, /terms
+│   │   ├── sitemap.ts            # XML sitemap covering /, /create-listing, /guides/*, /how-we-calculate, /privacy, /terms
 │   │   ├── loading.tsx           # Skeleton loader fallback
 │   │   ├── not-found.tsx         # 404 fallback page
 │   │   └── page.tsx              # Main SPA shell (Home scanner, "?q=" prefill & Report view)
@@ -45,12 +46,15 @@ Visible/
 │   │   │   ├── BrandLogo.tsx     # Brutalist SVG emblem + Home/Refresh link
 │   │   │   ├── PwaRegister.tsx   # Registers /sw.js WebAPK service worker in browser
 │   │   │   └── StaticPageShell.tsx # Shared layout frame for Trust & Methodology pages
+│   │   ├── create/
+│   │   │   └── CreateListingWizard.tsx # Guided $0 new-listing builder, name linter & video checklist
 │   │   ├── home/
 │   │   │   ├── AppHeader.tsx     # Masthead, BrandLogo, 7-language bar, Light/Dark toggle
 │   │   │   ├── SamplePresets.tsx # Interactive 4-tab live specimen sheet
-│   │   │   └── ScannerForm.tsx   # Spotlight input bar + WCAG live status & guidance
+│   │   │   └── ScannerForm.tsx   # Spotlight input bar + WCAG live status & create-listing CTA
 │   │   └── report/
 │   │       ├── ActionChecklist.tsx     # Checklist + Fix-it Mode, helper WhatsApp & 30-day reminder
+│   │       ├── AeoReadinessCard.tsx    # Zero-AI AEO score, 5 FAQs & Schema.org JSON-LD snippet
 │   │       ├── CompetitorRadar.tsx     # Nearby rating, gap goals, Review Themes & review highlights
 │   │       ├── ReportHero.tsx          # Score gauge, local progress delta, claim link, speech & share
 │   │       ├── ReportView.tsx          # 12-column editorial report layout
@@ -59,7 +63,7 @@ Visible/
 │   │       ├── ShopDescriptionCard.tsx # 1,200+ template description + 4-photo guide
 │   │       └── theme.ts                # Score-band styles & WhatsApp/Maps share URL builders
 │   ├── lib/
-│   │   ├── audit/                # scoring-config.ts (SCORING_VERSION=1), scoring.ts, actions.ts, review-themes.ts, report.ts
+│   │   ├── audit/                # scoring-config.ts (SCORING_VERSION=1), scoring.ts, aeo.ts, actions.ts, review-themes.ts, report.ts
 │   │   ├── config/               # env.ts (zod runtime validation) & site.ts (canonical public URL helper)
 │   │   ├── content/              # i18n-types.ts (`LANG_CODES`, `toBcp47Lang`), i18n.ts (7 langs), guides.ts, locales/, templates/
 │   │   ├── maps/link-resolver.ts # Google link parser, HTTPS short-link expansion & public DNS fallback

@@ -394,6 +394,12 @@ export default function HomePage() {
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <Link
+              href={`/create-listing?lang=${lang}`}
+              className="font-semibold text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
+            >
+              Create Listing
+            </Link>
+            <Link
               href={`/guides?lang=${lang}`}
               className="font-semibold text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
             >
