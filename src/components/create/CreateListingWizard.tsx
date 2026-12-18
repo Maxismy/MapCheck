@@ -3,8 +3,10 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  Bot,
   Check,
   CheckCircle2,
+  CircleAlert,
   ClipboardCheck,
   Code2,
   Copy,
@@ -23,38 +25,32 @@ import { normalizeIndianMobile } from '@/components/report/ReviewToolsCard';
 import { buildShopAeoFaqs, buildShopJsonLd } from '@/lib/audit/aeo';
 import { analyzeDisplayNameHygiene } from '@/lib/audit/scoring';
 import { generateShopDescription } from '@/lib/content/description-generator';
-import { toBcp47Lang, type Lang } from '@/lib/content/i18n-types';
+import {
+  toBcp47Lang,
+  type Lang,
+  type WizardCategoryId,
+} from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
 import { cn } from '@/lib/utils/cn';
 import type { ListingCategoryBucket } from '@/types';
 
-interface CategoryPreset {
-  id: string;
-  label: string;
+const CATEGORY_META: ReadonlyArray<{
+  id: WizardCategoryId;
   bucket: ListingCategoryBucket;
-}
-
-const CATEGORY_PRESETS: readonly CategoryPreset[] = [
-  { id: 'kirana', label: 'Kirana & Grocery Store', bucket: 'shop' },
-  { id: 'eatery', label: 'Tea Stall, Cafe & Restaurant', bucket: 'eatery' },
-  { id: 'bakery', label: 'Bakery & Sweet Shop', bucket: 'eatery' },
-  { id: 'salon', label: 'Hair Salon & Beauty Parlour', bucket: 'shop' },
-  { id: 'pharmacy', label: 'Medical Store & Pharmacy', bucket: 'shop' },
-  { id: 'tailor', label: 'Tailor, Boutique & Garments', bucket: 'shop' },
-  { id: 'repair', label: 'Mobile, Electronics & Repair', bucket: 'shop' },
-  { id: 'hardware', label: 'Hardware, Electrical & Sanitary', bucket: 'shop' },
-  { id: 'clinic', label: 'Clinic, Doctor & Dental', bucket: 'other' },
-  { id: 'tuition', label: 'Coaching & Tuition Center', bucket: 'other' },
-  { id: 'society', label: 'Housing Society / Apartment', bucket: 'society' },
+}> = [
+  { id: 'kirana', bucket: 'shop' },
+  { id: 'eatery', bucket: 'eatery' },
+  { id: 'bakery', bucket: 'eatery' },
+  { id: 'salon', bucket: 'shop' },
+  { id: 'pharmacy', bucket: 'shop' },
+  { id: 'tailor', bucket: 'shop' },
+  { id: 'repair', bucket: 'shop' },
+  { id: 'hardware', bucket: 'shop' },
+  { id: 'clinic', bucket: 'other' },
+  { id: 'tuition', bucket: 'other' },
+  { id: 'society', bucket: 'society' },
+  { id: 'custom', bucket: 'other' },
 ];
-
-const HOURS_PRESETS = [
-  '9:00 AM – 9:00 PM (Daily)',
-  '8:00 AM – 10:00 PM (Daily)',
-  '10:00 AM – 8:30 PM (Mon–Sat)',
-  '7:00 AM – 11:00 PM (Daily)',
-  'Open 24 Hours',
-] as const;
 
 interface CreateListingWizardProps {
   initialLang: Lang;
@@ -66,10 +62,12 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
   const { ui: copy } = useLocaleBundle(lang);
 
   const [shopName, setShopName] = useState('');
-  const [categoryId, setCategoryId] = useState(CATEGORY_PRESETS[0].id);
+  const [categoryId, setCategoryId] = useState<WizardCategoryId>('kirana');
+  const [customCategory, setCustomCategory] = useState('');
   const [area, setArea] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
-  const [hoursText, setHoursText] = useState<string>(HOURS_PRESETS[0]);
+  const [hoursIndex, setHoursIndex] = useState<number | 'custom'>(0);
+  const [customHours, setCustomHours] = useState('');
   const [variantOffset, setVariantOffset] = useState(0);
   const [verifyChecks, setVerifyChecks] = useState<[boolean, boolean, boolean]>(
     [false, false, false],
@@ -82,20 +80,30 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
     document.documentElement.lang = toBcp47Lang(lang);
   }, [lang]);
 
-  const selectedCategory = useMemo(
+  const selectedCategoryMeta = useMemo(
     () =>
-      CATEGORY_PRESETS.find((c) => c.id === categoryId) ?? CATEGORY_PRESETS[0],
+      CATEGORY_META.find((c) => c.id === categoryId) ?? CATEGORY_META[0],
     [categoryId],
   );
+
+  const effectiveCategoryLabel =
+    categoryId === 'custom' && customCategory.trim()
+      ? customCategory.trim()
+      : copy.createCategoryOptions[selectedCategoryMeta.id];
+
+  const effectiveHours =
+    hoursIndex === 'custom'
+      ? customHours.trim() || copy.createHoursPresets[0]
+      : copy.createHoursPresets[hoursIndex] ?? copy.createHoursPresets[0];
 
   const trimmedName = shopName.trim();
   const trimmedArea = area.trim() || 'India';
   const nameHygiene = useMemo(
     () =>
       trimmedName
-        ? analyzeDisplayNameHygiene(trimmedName, selectedCategory.bucket)
+        ? analyzeDisplayNameHygiene(trimmedName, selectedCategoryMeta.bucket)
         : null,
-    [trimmedName, selectedCategory.bucket],
+    [trimmedName, selectedCategoryMeta.bucket],
   );
 
   const mobile = useMemo(() => normalizeIndianMobile(phoneInput), [phoneInput]);
@@ -104,8 +112,60 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
     : '';
   const formattedPhone = mobile.isValid ? `+91 ${mobile.digits}` : undefined;
 
-  const displayNameForPack =
-    trimmedName || copy.createShopNamePlaceholder.replace(/^e\.g\.\s*/i, '');
+  const displayNameForPack = trimmedName || copy.createDefaultSampleName;
+
+  const readinessSignals = useMemo(
+    () => [
+      {
+        id: 'name' as const,
+        label: copy.createReadinessSignals.name,
+        passed: trimmedName.length >= 2 && nameHygiene?.status === 'pass',
+      },
+      {
+        id: 'area' as const,
+        label: copy.createReadinessSignals.area,
+        passed: area.trim().length >= 3,
+      },
+      {
+        id: 'hours' as const,
+        label: copy.createReadinessSignals.hours,
+        passed:
+          hoursIndex !== 'custom' || customHours.trim().length >= 3,
+      },
+      {
+        id: 'contact' as const,
+        label: copy.createReadinessSignals.contact,
+        passed: mobile.isValid,
+      },
+      {
+        id: 'video' as const,
+        label: copy.createReadinessSignals.video,
+        passed: verifyChecks.every(Boolean),
+      },
+    ],
+    [
+      copy.createReadinessSignals,
+      trimmedName,
+      nameHygiene,
+      area,
+      hoursIndex,
+      customHours,
+      mobile.isValid,
+      verifyChecks,
+    ],
+  );
+
+  const readinessScore = useMemo(() => {
+    const passed = readinessSignals.filter((s) => s.passed).length;
+    return Math.round((passed / readinessSignals.length) * 100);
+  }, [readinessSignals]);
+
+  const readinessToneClass =
+    readinessScore >= 80
+      ? 'bg-emerald-100 text-emerald-950 dark:bg-emerald-900/60 dark:text-emerald-200'
+      : readinessScore >= 40
+        ? 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200'
+        : 'bg-rose-100 text-rose-950 dark:bg-rose-950/60 dark:text-rose-200';
 
   const generatedDescription = useMemo(
     () =>
@@ -114,18 +174,18 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
           placeId: 'new-listing-preview',
           displayName: displayNameForPack,
           formattedAddress: trimmedArea,
-          categoryLabel: selectedCategory.label,
+          categoryLabel: effectiveCategoryLabel,
           photoCountVisible: 0,
         },
-        selectedCategory.bucket,
+        selectedCategoryMeta.bucket,
         lang,
         variantOffset,
       ),
     [
       displayNameForPack,
       trimmedArea,
-      selectedCategory.label,
-      selectedCategory.bucket,
+      effectiveCategoryLabel,
+      selectedCategoryMeta.bucket,
       lang,
       variantOffset,
     ],
@@ -135,20 +195,20 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
     () =>
       buildShopAeoFaqs({
         shopName: displayNameForPack,
-        categoryLabel: selectedCategory.label,
-        bucket: selectedCategory.bucket,
+        categoryLabel: effectiveCategoryLabel,
+        bucket: selectedCategoryMeta.bucket,
         area: trimmedArea,
         phone: formattedPhone,
-        hoursText,
+        hoursText: effectiveHours,
         lang,
       }),
     [
       displayNameForPack,
-      selectedCategory.label,
-      selectedCategory.bucket,
+      effectiveCategoryLabel,
+      selectedCategoryMeta.bucket,
       trimmedArea,
       formattedPhone,
-      hoursText,
+      effectiveHours,
       lang,
     ],
   );
@@ -157,21 +217,21 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
     () =>
       buildShopJsonLd({
         shopName: displayNameForPack,
-        categoryLabel: selectedCategory.label,
-        bucket: selectedCategory.bucket,
+        categoryLabel: effectiveCategoryLabel,
+        bucket: selectedCategoryMeta.bucket,
         area: trimmedArea,
         phone: formattedPhone,
-        hoursText,
+        hoursText: effectiveHours,
         websiteUrl: waWebsiteUrl || undefined,
         faqs,
       }),
     [
       displayNameForPack,
-      selectedCategory.label,
-      selectedCategory.bucket,
+      effectiveCategoryLabel,
+      selectedCategoryMeta.bucket,
       trimmedArea,
       formattedPhone,
-      hoursText,
+      effectiveHours,
       waWebsiteUrl,
       faqs,
     ],
@@ -183,24 +243,25 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
 
   const helperPackUrl = useMemo(() => {
     const lines = [
-      `Google Business Setup Pack for *${displayNameForPack}*`,
-      `Category: ${selectedCategory.label}`,
-      `Area: ${trimmedArea}`,
-      `Hours: ${hoursText}`,
-      formattedPhone ? `Phone: ${formattedPhone}` : '',
-      waWebsiteUrl ? `Website box link: ${waWebsiteUrl}` : '',
+      copy.createHelperPackHeader(displayNameForPack),
+      `${copy.createHelperCategoryPrefix} ${effectiveCategoryLabel}`,
+      `${copy.createHelperAreaPrefix} ${trimmedArea}`,
+      `${copy.createHelperHoursPrefix} ${effectiveHours}`,
+      formattedPhone ? `${copy.createHelperPhonePrefix} ${formattedPhone}` : '',
+      waWebsiteUrl ? `${copy.createHelperWebsitePrefix} ${waWebsiteUrl}` : '',
       '',
-      'Shop Description:',
+      copy.createHelperDescPrefix,
       generatedDescription,
       '',
-      'Create Link: https://business.google.com/create',
+      `${copy.createHelperCreateLinkPrefix} https://business.google.com/create`,
     ].filter(Boolean);
     return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
   }, [
+    copy,
     displayNameForPack,
-    selectedCategory.label,
+    effectiveCategoryLabel,
     trimmedArea,
-    hoursText,
+    effectiveHours,
     formattedPhone,
     waWebsiteUrl,
     generatedDescription,
@@ -242,7 +303,7 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
             className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-emerald-900 hover:underline dark:text-emerald-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to MapCheck Scanner
+            {copy.createBackToScanner}
           </Link>
 
           <h1 className="display-heading mt-3 text-2xl font-bold text-slate-950 dark:text-slate-50 sm:text-3xl">
@@ -327,7 +388,7 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
                   )}
                 </div>
 
-                {/* Shop Category */}
+                {/* Shop Category + Custom Option */}
                 <div>
                   <label
                     htmlFor="wizard-category"
@@ -338,15 +399,28 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
                   <select
                     id="wizard-category"
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
+                    onChange={(e) =>
+                      setCategoryId(e.target.value as WizardCategoryId)
+                    }
                     className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 focus:border-emerald-700 focus:outline-none dark:border-emerald-900 dark:bg-[#0c1412] dark:text-slate-100"
                   >
-                    {CATEGORY_PRESETS.map((cat) => (
+                    {CATEGORY_META.map((cat) => (
                       <option key={cat.id} value={cat.id}>
-                        {cat.label}
+                        {copy.createCategoryOptions[cat.id]}
                       </option>
                     ))}
                   </select>
+                  {categoryId === 'custom' && (
+                    <input
+                      type="text"
+                      maxLength={60}
+                      aria-label={copy.createCustomCategoryPlaceholder}
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      placeholder={copy.createCustomCategoryPlaceholder}
+                      className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none dark:border-emerald-900 dark:bg-[#0c1412] dark:text-slate-100"
+                    />
+                  )}
                 </div>
 
                 {/* Area / Landmark */}
@@ -416,7 +490,7 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
                   )}
                 </div>
 
-                {/* Opening Hours */}
+                {/* Opening Hours + Custom Option */}
                 <div>
                   <label
                     htmlFor="wizard-hours"
@@ -426,16 +500,31 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
                   </label>
                   <select
                     id="wizard-hours"
-                    value={hoursText}
-                    onChange={(e) => setHoursText(e.target.value)}
+                    value={String(hoursIndex)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHoursIndex(val === 'custom' ? 'custom' : Number(val));
+                    }}
                     className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 focus:border-emerald-700 focus:outline-none dark:border-emerald-900 dark:bg-[#0c1412] dark:text-slate-100"
                   >
-                    {HOURS_PRESETS.map((preset) => (
-                      <option key={preset} value={preset}>
+                    {copy.createHoursPresets.map((preset, idx) => (
+                      <option key={idx} value={String(idx)}>
                         {preset}
                       </option>
                     ))}
+                    <option value="custom">{copy.createCustomHoursOption}</option>
                   </select>
+                  {hoursIndex === 'custom' && (
+                    <input
+                      type="text"
+                      maxLength={80}
+                      aria-label={copy.createCustomHoursPlaceholder}
+                      value={customHours}
+                      onChange={(e) => setCustomHours(e.target.value)}
+                      placeholder={copy.createCustomHoursPlaceholder}
+                      className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-950 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none dark:border-emerald-900 dark:bg-[#0c1412] dark:text-slate-100"
+                    />
+                  )}
                 </div>
               </div>
             </section>
@@ -463,7 +552,7 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
                   const checked = verifyChecks[idx];
                   const indexTyped = idx as 0 | 1 | 2;
                   return (
-                    <li key={itemText}>
+                    <li key={idx}>
                       <label
                         className={cn(
                           'flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-relaxed transition-colors',
@@ -487,8 +576,64 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
             </section>
           </div>
 
-          {/* Right column: Step 3 Ready Description + AEO Q&As + JSON-LD + Launch CTA */}
+          {/* Right column: Live Readiness Meter + Step 3 Ready Setup Pack */}
           <div className="space-y-6 lg:col-span-6">
+            {/* Live Launch & AEO Readiness Meter */}
+            <section
+              aria-labelledby="create-readiness-heading"
+              className="studio-card rounded-2xl p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Bot
+                    className="h-5 w-5 text-emerald-800 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="create-readiness-heading"
+                    className="text-base font-bold text-slate-950 dark:text-slate-50"
+                  >
+                    {copy.createReadinessTitle}
+                  </h2>
+                </div>
+                <span
+                  className={cn(
+                    'inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold',
+                    readinessToneClass,
+                  )}
+                >
+                  {copy.aeoScoreLabel(readinessScore)}
+                </span>
+              </div>
+
+              <ul className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {readinessSignals.map((sig) => (
+                  <li
+                    key={sig.id}
+                    className={cn(
+                      'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold',
+                      sig.passed
+                        ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                        : 'border-amber-200 bg-amber-50/70 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200',
+                    )}
+                  >
+                    {sig.passed ? (
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CircleAlert
+                        className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{sig.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             <section
               aria-labelledby="create-step3-heading"
               className="studio-card rounded-2xl p-5 sm:p-6"
@@ -653,6 +798,28 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
           {copiedTarget ? copy.copiedBtn : ''}
         </div>
       </main>
+
+      <footer className="no-print border-t border-slate-200/80 bg-white/60 dark:border-emerald-950 dark:bg-[#0c1412]/80">
+        <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-slate-700 dark:text-slate-300 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <span>
+            MapCheck is an independent free utility — not affiliated with Google LLC.
+          </span>
+          <div className="flex flex-wrap items-center gap-4 font-semibold">
+            <Link href={`/guides?lang=${lang}`} className="hover:underline">
+              Guides
+            </Link>
+            <Link href="/how-we-calculate" className="hover:underline">
+              How We Calculate
+            </Link>
+            <Link href="/privacy" className="hover:underline">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:underline">
+              Terms
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

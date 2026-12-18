@@ -18,6 +18,20 @@ export const LANG_CODES = [
 
 export type Lang = (typeof LANG_CODES)[number];
 
+export type WizardCategoryId =
+  | 'kirana'
+  | 'eatery'
+  | 'bakery'
+  | 'salon'
+  | 'pharmacy'
+  | 'tailor'
+  | 'repair'
+  | 'hardware'
+  | 'clinic'
+  | 'tuition'
+  | 'society'
+  | 'custom';
+
 export function toBcp47Lang(lang: Lang): string {
   return lang === 'hinglish' ? 'hi-Latn' : lang;
 }
@@ -222,6 +236,29 @@ export interface UiCopySet {
   createPackTitle: string;
   createOpenGoogleBtn: string;
   createShareHelperBtn: string;
+  createBackToScanner: string;
+  createDefaultSampleName: string;
+  createCustomCategoryPlaceholder: string;
+  createCustomHoursOption: string;
+  createCustomHoursPlaceholder: string;
+  createCategoryOptions: Record<WizardCategoryId, string>;
+  createHoursPresets: readonly [string, string, string, string, string];
+  createReadinessTitle: string;
+  createReadinessSignals: {
+    name: string;
+    area: string;
+    hours: string;
+    contact: string;
+    video: string;
+  };
+  createHelperPackHeader: (shopName: string) => string;
+  createHelperCategoryPrefix: string;
+  createHelperAreaPrefix: string;
+  createHelperHoursPrefix: string;
+  createHelperPhonePrefix: string;
+  createHelperWebsitePrefix: string;
+  createHelperDescPrefix: string;
+  createHelperCreateLinkPrefix: string;
 }
 
 export interface LocaleBundle {

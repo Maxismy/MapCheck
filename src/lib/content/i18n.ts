@@ -5,11 +5,12 @@ import {
   type Lang,
   type LocaleBundle,
   type UiCopySet,
+  type WizardCategoryId,
 } from './i18n-types';
 import enLocale from './locales/en';
 
 export { LANGUAGE_OPTIONS, toBcp47Lang };
-export type { Lang, LocaleBundle, UiCopySet };
+export type { Lang, LocaleBundle, UiCopySet, WizardCategoryId };
 
 const LOADERS: Record<Lang, () => Promise<LocaleBundle>> = {
   en: async () => enLocale,

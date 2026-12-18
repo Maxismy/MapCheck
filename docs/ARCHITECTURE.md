@@ -75,7 +75,7 @@ Visible/
 │   │   ├── utils/calendar.ts     # Zero-backend Google Calendar URL & RFC 5545 .ics generator
 │   │   └── utils/cn.ts           # clsx + tailwind-merge helper
 │   ├── types/index.ts            # Shared TypeScript domain contracts
-│   └── __tests__/                # Vitest suites (9 suites, 69 tests covering AEO, resolver, scoring, security, providers, toolkit)
+│   └── __tests__/                # Vitest suites (9 suites, 71 tests covering AEO, resolver, scoring, security, providers, toolkit)
 ├── .env.example
 ├── .nvmrc
 ├── eslint.config.mjs
@@ -116,7 +116,7 @@ Visible/
 
 - **Default Light Mode:** First-time visitors always start in Light Mode (`color-scheme: light`) for bright shopfront daylight legibility; `ext-guard.js` applies `.dark` before first paint only when `localStorage.getItem('mapcheck_theme') === 'dark'`.
 - **Extension Attribute Guard:** Strips nested extension-injected DOM attributes (`bis_skin_checked`) prior to React hydration while keeping `bis_register` on `<body suppressHydrationWarning>` intact so browser extensions do not crash on missing metadata (`4,000`-mutation cap, disconnects `1.5s` after `load`).
-- **WebAPK Service Worker (`public/sw.js` & `PwaRegister.tsx`):** Pass-through `GET` handler excluded from caching `/api/*` and `/share` so Android Chrome installs MapCheck as a standalone WebAPK wired to `/share`.
+- **WebAPK Service Worker (`public/sw.js` & `PwaRegister.tsx`):** Pass-through `GET` handler excluded from caching `/api/*` and `/share` (with a built-in lightweight offline fallback page for navigation errors) so Android Chrome installs MapCheck as a standalone WebAPK wired to `/share`.
 
 ---
 
@@ -129,4 +129,4 @@ Visible/
 | `lucide-react` | Accessible SVG icon pack |
 | `qrcode` | Offline local QR data-URI generation for counter posters |
 | `zod` | Runtime API request validation |
-| `vitest` | Unit test runner (`9` suites, `69` tests) |
+| `vitest` | Unit test runner (`9` suites, `71` tests) |

@@ -10,7 +10,7 @@
       <img src="https://github.com/Maxismy/MapCheck/actions/workflows/ci.yml/badge.svg" alt="CI status" />
     </a>
     <img src="https://img.shields.io/badge/Languages-7_Indian_Scripts_%2B_Hinglish-065f46" alt="7 Languages" />
-    <img src="https://img.shields.io/badge/Tests-69_Passing_(9_Suites)-0f766e" alt="69 Tests Passing" />
+    <img src="https://img.shields.io/badge/Tests-71_Passing_(9_Suites)-0f766e" alt="71 Tests Passing" />
     <img src="https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-115e59" alt="WCAG 2.2 AA" />
     <img src="https://img.shields.io/badge/Dependencies-0_Vulnerabilities-047857" alt="0 Vulnerabilities" />
   </p>
@@ -151,7 +151,7 @@ Open **`http://localhost:3000`** (`Node >= 22`, recommended `24` via [`.nvmrc`](
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint (zero non-null assertions enforced)
-npm test            # Vitest (9 suites, 69 tests)
+npm test            # Vitest (9 suites, 71 tests)
 npm run build       # Production Next.js build (23 static/dynamic targets)
 ```
 

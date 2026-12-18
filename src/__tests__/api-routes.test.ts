@@ -266,4 +266,43 @@ describe('API route handlers', () => {
     );
     expect(demoRes.status).toBe(200);
   });
+
+  it('records anonymous feedback aggregate counter when Upstash Redis is configured without storing PII', async () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://fake-upstash.upstash.io');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'fake-upstash-token-123');
+    vi.stubEnv('RATE_LIMIT_SECRET', '0123456789abcdef0123456789abcdef');
+
+    const recordedPipelines: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        if (String(url).includes('/pipeline') && typeof init?.body === 'string') {
+          recordedPipelines.push(init.body);
+          if (init.body.includes('cnt:feedback_day:')) {
+            return new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), { status: 200 });
+          }
+          return new Response(
+            JSON.stringify([{ result: 1 }, { result: 1 }, { result: 60 }]),
+            { status: 200 },
+          );
+        }
+        return new Response('{}', { status: 200 });
+      }),
+    );
+
+    const res = await feedbackPost(
+      new NextRequest('http://localhost:3000/api/feedback', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-forwarded-for': '203.0.113.88',
+        },
+        body: JSON.stringify({ checkId: 'profile_hours', lang: 'hi' }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(
+      recordedPipelines.some((b) => b.includes('cnt:feedback_day:') && b.includes('profile_hours')),
+    ).toBe(true);
+  });
 });
