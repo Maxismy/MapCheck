@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import manifest from '@/app/manifest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { normalizeInstagramHandle } from '@/components/report/ReviewToolsCard';
@@ -121,5 +122,17 @@ describe('toolkit helpers (calendar reminder & helper WhatsApp share)', () => {
     expect(urls).toContain('https://mapcheck.in/how-we-calculate');
     expect(urls).toContain('https://mapcheck.in/privacy');
     expect(urls).toContain('https://mapcheck.in/terms');
+
+    const pwaManifest = manifest();
+    expect(pwaManifest.start_url).toBe('/');
+    expect(pwaManifest.scope).toBe('/');
+    expect(pwaManifest.display).toBe('standalone');
+    expect(pwaManifest.share_target?.action).toBe('/share');
+    expect(pwaManifest.icons?.some((i) => i.sizes === '512x512' && i.purpose === 'any')).toBe(
+      true,
+    );
+    expect(
+      pwaManifest.icons?.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'),
+    ).toBe(true);
   });
 });

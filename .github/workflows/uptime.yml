@@ -1,0 +1,42 @@
+name: Live Uptime & Mode Monitor
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe /api/health
+        env:
+          HEALTH_URL: ${{ vars.HEALTHCHECK_URL || 'https://map-check-eight.vercel.app/api/health' }}
+          HEALTHCHECK_TOKEN: ${{ secrets.HEALTHCHECK_TOKEN }}
+        run: |
+          node -e "
+            (async () => {
+              const headers = {};
+              const hasToken = Boolean(process.env.HEALTHCHECK_TOKEN);
+              if (hasToken) {
+                headers['Authorization'] = 'Bearer ' + process.env.HEALTHCHECK_TOKEN;
+              }
+              const res = await fetch(process.env.HEALTH_URL, { headers });
+              if (res.status !== 200) {
+                throw new Error('Health endpoint returned HTTP ' + res.status);
+              }
+              const data = await res.json();
+              if (data.status !== 'ok') {
+                throw new Error('Unexpected health status: ' + data.status);
+              }
+              if (hasToken) {
+                if (data.mode !== 'google_places') {
+                  throw new Error('Expected live google_places mode, got: ' + data.mode);
+                }
+                if (data.rateLimiter !== 'upstash_redis') {
+                  throw new Error('Expected upstash_redis limiter, got: ' + data.rateLimiter);
+                }
+              }
+              console.log('Health check passed cleanly (authenticated=' + hasToken + ')');
+            })();
+          "
