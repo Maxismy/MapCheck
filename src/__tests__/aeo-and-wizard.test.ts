@@ -3,6 +3,8 @@ import {
   buildShopAeoFaqs,
   buildShopJsonLd,
   computeAeoSignals,
+  formatAeoFaqsPlainText,
+  wrapJsonLdScriptTag,
 } from '@/lib/audit/aeo';
 import { buildVisibilityReportFromResolved } from '@/lib/audit/report';
 import { analyzeDisplayNameHygiene } from '@/lib/audit/scoring';
@@ -152,5 +154,31 @@ describe('AEO signals & Create-Listing wizard helpers', () => {
         expect(ui.createCategoryOptions[key].length).toBeGreaterThan(3);
       }
     }
+  });
+
+  it('formats AEO FAQs cleanly and neutralizes closing script tags in JSON-LD output', () => {
+    const faqs = buildShopAeoFaqs({
+      shopName: 'Safe </script><script>alert(1)</script> Mart',
+      categoryLabel: 'Grocery Store',
+      bucket: 'shop',
+      area: 'Pune',
+      lang: 'en',
+    });
+
+    const plain = formatAeoFaqsPlainText(faqs);
+    expect(plain).toContain('Q1: ');
+    expect(plain).toContain('Q5: ');
+
+    const rawJsonLd = buildShopJsonLd({
+      shopName: 'Safe </script><script>alert(1)</script> Mart',
+      categoryLabel: 'Grocery Store',
+      bucket: 'shop',
+      area: 'Pune',
+      faqs,
+    });
+    const wrapped = wrapJsonLdScriptTag(rawJsonLd);
+    expect(wrapped.startsWith('<script type="application/ld+json">\n')).toBe(true);
+    expect(wrapped.endsWith('\n</script>')).toBe(true);
+    expect(wrapped.match(/<\/script>/gi)).toHaveLength(1);
   });
 });

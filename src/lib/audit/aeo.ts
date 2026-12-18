@@ -383,3 +383,20 @@ export function buildShopJsonLd(input: BuildJsonLdInput): string {
     2,
   );
 }
+
+/**
+ * Formats generated AEO Q&As as clean copy-pasteable plain text.
+ */
+export function formatAeoFaqsPlainText(faqs: AeoFaqItem[]): string {
+  return faqs
+    .map((item, idx) => `Q${idx + 1}: ${item.q}\nA: ${item.a}`)
+    .join('\n\n');
+}
+
+/**
+ * Wraps JSON-LD safely in a script tag, neutralizing accidental `</script` sequences.
+ */
+export function wrapJsonLdScriptTag(jsonLd: string): string {
+  const safeJson = jsonLd.replace(/<\/script/gi, '<\\/script');
+  return `<script type="application/ld+json">\n${safeJson}\n</script>`;
+}
