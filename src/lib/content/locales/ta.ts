@@ -278,6 +278,26 @@ const taLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'இணையதள இணைப்பு:',
     createHelperDescPrefix: 'கடை விளக்கம்:',
     createHelperCreateLinkPrefix: 'உருவாக்க இணைப்பு:',
+    aeoDraftBadge: 'வரைவு — அடைப்புக்குறி தகவலைச் சரிபார்க்கவும்',
+    aboutDisclosures: {
+      sampleMode:
+        'டெமோ / மாதிரி முறை இயக்கத்தில் உள்ளது ($0 முறை) — நேரடி Google தரவுக்குப் பதிலாக மாதிரி தரவு காட்டப்படுகிறது.',
+      publicLimits:
+        'பொது Google Places தரவு அதிகபட்சம் 5 முக்கிய விமர்சனங்கள் மற்றும் 10 படங்களை மட்டுமே காட்டும்.',
+      reviewsDisabled:
+        'சர்வர் அமைப்பில் விமர்சன மாதிரிகள் முடக்கப்பட்டுள்ளதால் அவை N/A எனக் காட்டப்படுகின்றன.',
+      privateMetrics:
+        'உரிமையாளர் பதில்கள், மொத்தப் புகைப்படங்கள் மற்றும் தனியார் தேடல்/அழைப்பு எண்ணிக்கை பொது API-இல் இல்லை.',
+    },
+    footerNav: {
+      createListing: 'புதிய பட்டியல்',
+      guides: 'வழிகாட்டிகள்',
+      howWeCalculate: 'மதிப்பெண் கணக்கீடு',
+      privacy: 'தனியுரிமை',
+      terms: 'விதிகள்',
+      notAffiliated:
+        'MapCheck ஒரு சுயாதீன இலவசக் கருவி — Google LLC உடன் தொடர்புடையதல்ல.',
+    },
   },
   actions: {
     act_reopen_shop: {

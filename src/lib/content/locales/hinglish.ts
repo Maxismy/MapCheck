@@ -281,6 +281,26 @@ const hinglishLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'Website box link:',
     createHelperDescPrefix: 'Dukaan Description:',
     createHelperCreateLinkPrefix: 'Create Link:',
+    aeoDraftBadge: 'Draft — bracket wali details confirm karein',
+    aboutDisclosures: {
+      sampleMode:
+        'Demo / Sample Mode chalu hai ($0 mode) — asli Google data ki jagah sample data dikhaya ja raha hai.',
+      publicLimits:
+        'Public Google Places data mein sirf 5 top reviews aur 10 photos tak hi milte hain.',
+      reviewsDisabled:
+        'Server settings mein review samples band hain; isliye recency aur review themes ko N/A dikhaya gaya hai.',
+      privateMetrics:
+        'Owner replies, total photo count, aur search/call views public API mein nahi milte.',
+    },
+    footerNav: {
+      createListing: 'Nayi Listing Banayein',
+      guides: 'Guides',
+      howWeCalculate: 'Score Kaise Banta Hai',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      notAffiliated:
+        'MapCheck ek free independent tool hai — Google LLC se juda nahi hai.',
+    },
   },
   actions: {
     act_reopen_shop: {

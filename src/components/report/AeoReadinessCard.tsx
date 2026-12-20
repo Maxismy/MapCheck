@@ -166,7 +166,7 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
             {copy.aeoFaqTitle}
           </h3>
           <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
-            Draft — confirm bracketed facts
+            {copy.aeoDraftBadge}
           </span>
         </div>
 

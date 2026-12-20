@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
-import type { Lang } from '@/lib/content/i18n-types';
+import type { Lang } from '@/lib/content/i18n';
+import { useLocaleBundle } from '@/lib/content/use-locale';
 
 interface SiteFooterProps {
   maxWidthClass?: 'max-w-4xl' | 'max-w-5xl' | 'max-w-6xl';
@@ -16,11 +19,12 @@ interface SiteFooterProps {
 export function SiteFooter({
   maxWidthClass = 'max-w-5xl',
   lang,
-  leftText = 'MapCheck is an independent free utility — not affiliated with Google LLC.',
+  leftText,
   trailingText,
   showCreateLink = false,
   includeNoPrint = false,
 }: SiteFooterProps) {
+  const { ui: copy } = useLocaleBundle(lang ?? 'en');
   const querySuffix = lang ? `?lang=${lang}` : '';
 
   return (
@@ -31,7 +35,7 @@ export function SiteFooter({
         className={`mx-auto flex ${maxWidthClass} flex-col items-start justify-between gap-2 px-4 py-4 text-xs text-slate-700 dark:text-slate-300 sm:flex-row sm:items-center sm:px-6 lg:px-8`}
       >
         <span className="font-medium text-slate-900 dark:text-slate-100">
-          {leftText}
+          {leftText ?? copy.footerNav.notAffiliated}
         </span>
         <div className="flex flex-wrap items-center gap-4 font-semibold">
           {showCreateLink && (
@@ -39,23 +43,23 @@ export function SiteFooter({
               href={`/create-listing${querySuffix}`}
               className="text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
             >
-              Create Listing
+              {copy.footerNav.createListing}
             </Link>
           )}
           <Link
             href={`/guides${querySuffix}`}
             className="text-emerald-900 underline decoration-emerald-700/40 underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
           >
-            Guides
+            {copy.footerNav.guides}
           </Link>
           <Link href="/how-we-calculate" className="hover:underline">
-            How We Calculate
+            {copy.footerNav.howWeCalculate}
           </Link>
           <Link href="/privacy" className="hover:underline">
-            Privacy
+            {copy.footerNav.privacy}
           </Link>
           <Link href="/terms" className="hover:underline">
-            Terms
+            {copy.footerNav.terms}
           </Link>
           {trailingText && <span className="font-normal">{trailingText}</span>}
         </div>

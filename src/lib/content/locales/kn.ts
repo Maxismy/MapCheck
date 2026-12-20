@@ -278,6 +278,26 @@ const knLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'ವೆಬ್‌ಸೈಟ್ ಲಿಂಕ್:',
     createHelperDescPrefix: 'ಅಂಗಡಿ ವಿವರಣೆ:',
     createHelperCreateLinkPrefix: 'ಲಿಸ್ಟಿಂಗ್ ಲಿಂಕ್:',
+    aeoDraftBadge: 'ಕರಡು — ಆವರಣದಲ್ಲಿರುವ ವಿವರಗಳನ್ನು ಖಚಿತಪಡಿಸಿ',
+    aboutDisclosures: {
+      sampleMode:
+        'ಡೆಮೊ / ಮಾದರಿ ಮೋಡ್ ಸಕ್ರಿಯವಾಗಿದೆ ($0 ಮೋಡ್) — ಲೈವ್ Google ಡೇಟಾ ಬದಲಾಗಿ ಮಾದರಿ ಡೇಟಾ ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+      publicLimits:
+        'ಸಾರ್ವಜನಿಕ Google Places ಡೇಟಾ ಗರಿಷ್ಠ 5 ಪ್ರಮುಖ ರಿವ್ಯೂಗಳು ಮತ್ತು 10 ಫೋಟೋಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ.',
+      reviewsDisabled:
+        'ಸರ್ವರ್ ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ ರಿವ್ಯೂ ಮಾದರಿಗಳನ್ನು ನಿಲ್ಲಿಸಿರುವುದರಿಂದ ಅವುಗಳನ್ನು N/A ಎಂದು ತೋರಿಸಲಾಗಿದೆ.',
+      privateMetrics:
+        'ಮಾಲೀಕರ ಉತ್ತರಗಳು, ಒಟ್ಟು ಫೋಟೋಗಳ ಸಂಖ್ಯೆ ಮತ್ತು ಖಾಸಗಿ ಹುಡುಕಾಟ/ಕರೆ ವೀಕ್ಷಣೆಗಳು ಸಾರ್ವಜನಿಕ API ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.',
+    },
+    footerNav: {
+      createListing: 'ಹೊಸ ಪಟ್ಟಿ',
+      guides: 'ಮಾರ್ಗದರ್ಶಿಗಳು',
+      howWeCalculate: 'ಸ್ಕೋರ್ ಲೆಕ್ಕಾಚಾರ',
+      privacy: 'ಗೌಪ್ಯತೆ',
+      terms: 'ನಿಯಮಗಳು',
+      notAffiliated:
+        'MapCheck ಒಂದು ಸ್ವತಂತ್ರ ಉಚಿತ ಸಾಧನ — Google LLC ಜೊತೆ ಸಂಬಂಧ ಹೊಂದಿಲ್ಲ.',
+    },
   },
   actions: {
     act_reopen_shop: {

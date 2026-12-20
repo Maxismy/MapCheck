@@ -107,9 +107,15 @@ export function ReportView({
           {copy.aboutTitle}
         </h2>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
-          {report.apiDisclosures.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
+          {report.dataSource === 'mock' && (
+            <li>{copy.aboutDisclosures.sampleMode}</li>
+          )}
+          <li>
+            {report.reviewsIncluded === false
+              ? copy.aboutDisclosures.reviewsDisabled
+              : copy.aboutDisclosures.publicLimits}
+          </li>
+          <li>{copy.aboutDisclosures.privateMetrics}</li>
         </ul>
       </section>
     </div>

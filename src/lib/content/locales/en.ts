@@ -280,6 +280,26 @@ const enLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'Website box link:',
     createHelperDescPrefix: 'Shop Description:',
     createHelperCreateLinkPrefix: 'Create Link:',
+    aeoDraftBadge: 'Draft — confirm bracketed facts',
+    aboutDisclosures: {
+      sampleMode:
+        'Demo / Sample Mode is active ($0 local mode) — sample listing data is shown instead of live Google Places calls.',
+      publicLimits:
+        'Public Google Places data returns up to 5 top reviews and up to 10 visible photos.',
+      reviewsDisabled:
+        'Review samples are disabled in server settings; recency and review text themes are marked N/A rather than failed.',
+      privateMetrics:
+        'Owner review replies, total photo counts, and private search/call views are not exposed by the public API.',
+    },
+    footerNav: {
+      createListing: 'Create Listing',
+      guides: 'Guides',
+      howWeCalculate: 'How We Calculate',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      notAffiliated:
+        'MapCheck is an independent free utility — not affiliated with Google LLC.',
+    },
   },
   actions: {
     act_reopen_shop: {

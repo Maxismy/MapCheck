@@ -278,6 +278,26 @@ const teLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'వెబ్‌సైట్ లింక్:',
     createHelperDescPrefix: 'షాపు వివరణ:',
     createHelperCreateLinkPrefix: 'లిస్టింగ్ లింక్:',
+    aeoDraftBadge: 'డ్రాఫ్ట్ — బ్రాకెట్‌లోని వివరాలను నిర్ధారించండి',
+    aboutDisclosures: {
+      sampleMode:
+        'డెమో / నమూనా మోడ్‌లో ఉంది ($0 మోడ్) — లైవ్ Google డేటాకు బదులుగా నమూనా డేటా చూపబడుతోంది.',
+      publicLimits:
+        'పబ్లిక్ Google Places డేటాలో గరిష్టంగా 5 ముఖ్య రివ్యూలు మరియు 10 ఫోటోలు మాత్రమే కనిపిస్తాయి.',
+      reviewsDisabled:
+        'సర్వర్ సెట్టింగ్‌లో రివ్యూ నమూనాలు ఆపివేయబడినందున వాటిని N/A గా చూపించాము.',
+      privateMetrics:
+        'యజమాని సమాధానాలు, మొత్తం ఫోటోల సంఖ్య మరియు ప్రైవేట్ సెర్చ్/కాల్ వీక్షణలు పబ్లిక్ API లో ఉండవు.',
+    },
+    footerNav: {
+      createListing: 'కొత్త లిస్టింగ్',
+      guides: 'గైడ్‌లు',
+      howWeCalculate: 'స్కోరు లెక్క',
+      privacy: 'గోప్యత',
+      terms: 'నియమాలు',
+      notAffiliated:
+        'MapCheck ఒక స్వతంత్ర ఉచిత సాధనం — Google LLC తో అనుబంధం లేదు.',
+    },
   },
   actions: {
     act_reopen_shop: {

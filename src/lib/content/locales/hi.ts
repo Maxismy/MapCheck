@@ -280,6 +280,26 @@ const hiLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'वेबसाइट बॉक्स लिंक:',
     createHelperDescPrefix: 'दुकान का विवरण:',
     createHelperCreateLinkPrefix: 'बनाने का लिंक:',
+    aeoDraftBadge: 'ड्राफ़्ट — ब्रैकेट वाली जानकारी जाँच लें',
+    aboutDisclosures: {
+      sampleMode:
+        'डेमो / सैंपल मोड सक्रिय है ($0 मोड) — लाइव Google डेटा की जगह उदाहरण डेटा दिखाया जा रहा है।',
+      publicLimits:
+        'सार्वजनिक Google Places डेटा में अधिकतम 5 शीर्ष रिव्यू और 10 फ़ोटो ही दिखती हैं।',
+      reviewsDisabled:
+        'सर्वर सेटिंग में रिव्यू सैंपल बंद हैं; इसलिए हाल की गतिविधि व थीम को विफल के बजाय N/A दिखाया गया है।',
+      privateMetrics:
+        'मालिक के जवाब, कुल फ़ोटो संख्या और निजी सर्च/कॉल आँकड़े सार्वजनिक API में उपलब्ध नहीं होते।',
+    },
+    footerNav: {
+      createListing: 'नई लिस्टिंग बनाएँ',
+      guides: 'गाइड्स',
+      howWeCalculate: 'स्कोर कैसे बनता है',
+      privacy: 'गोपनीयता',
+      terms: 'नियम',
+      notAffiliated:
+        'MapCheck एक स्वतंत्र मुफ़्त टूल है — Google LLC से संबद्ध नहीं है।',
+    },
   },
   actions: {
     act_reopen_shop: {

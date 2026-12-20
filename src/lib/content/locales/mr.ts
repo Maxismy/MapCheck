@@ -280,6 +280,26 @@ const mrLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'वेबसाइट लिंक:',
     createHelperDescPrefix: 'दुकानाचे वर्णन:',
     createHelperCreateLinkPrefix: 'नोंदणी लिंक:',
+    aeoDraftBadge: 'मसुदा — कंसातील माहिती तपासा',
+    aboutDisclosures: {
+      sampleMode:
+        'डेमो / सँपल मोड सुरू आहे ($0 मोड) — लाइव्ह Google डेटाऐवजी नमुना डेटा दाखवला आहे.',
+      publicLimits:
+        'सार्वजनिक Google Places डेटामध्ये जास्तीत जास्त 5 प्रमुख रिव्ह्यू आणि 10 फोटोच दिसतात.',
+      reviewsDisabled:
+        'सर्व्हर सेटिंगमध्ये रिव्ह्यू नमुने बंद आहेत; त्यामुळे अद्ययावतपणा N/A दाखवला आहे.',
+      privateMetrics:
+        'मालकाचे प्रतिसाद, एकूण फोटो संख्या आणि खाजगी सर्च/कॉल आकडेवारी सार्वजनिक API मध्ये मिळत नाही.',
+    },
+    footerNav: {
+      createListing: 'नवीन लिस्टिंग तयार करा',
+      guides: 'मार्गदर्शक',
+      howWeCalculate: 'स्कोअर कसा ठरतो',
+      privacy: 'गोपनीयता',
+      terms: 'अटी',
+      notAffiliated:
+        'MapCheck हे स्वतंत्र मोफत साधन आहे — Google LLC शी संलग्न नाही.',
+    },
   },
   actions: {
     act_reopen_shop: {
