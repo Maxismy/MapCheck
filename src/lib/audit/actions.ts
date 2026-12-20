@@ -1,3 +1,4 @@
+import { SCORING_CONFIG } from './scoring-config';
 import type {
   ActionItem,
   CompetitorBenchmark,
@@ -127,14 +128,17 @@ export function generateDeterministicActions(
   const photoCheck = checksById.get('photos_count');
   if (photoCheck && (photoCheck.status === 'fail' || photoCheck.status === 'partial')) {
     const visible = listing.photos.length;
-    const missingPhotos = visible > 0 ? Math.max(3, 8 - visible) : undefined;
+    const missingPhotos =
+      visible > 0
+        ? Math.max(0, SCORING_CONFIG.photos.targetCount - visible)
+        : undefined;
     actions.push({
       id: 'act_photos',
       kind: 'finding',
       title:
         visible === 0
-          ? 'Upload at least 6–8 clear photos'
-          : `Add ${missingPhotos} more bright photos`,
+          ? `Upload at least 6–${SCORING_CONFIG.photos.targetCount} clear photos`
+          : `Add ${missingPhotos} more bright photo${missingPhotos === 1 ? '' : 's'}`,
       whatToDo: photoSuggestionsForBucket(bucket),
       whyItMatters:
         'Listings with sharp, recent photos look trustworthy and help visitors recognize your entrance immediately.',
@@ -176,13 +180,13 @@ export function generateDeterministicActions(
     actions.push({
       id: 'act_get_reviews',
       kind: 'finding',
-      title: 'Ask happy customers for Google reviews each week',
+      title: 'Invite all customers to share honest Google reviews',
       whatToDo:
         bucket === 'society'
-          ? `Share your Google Maps review link in the society WhatsApp group once and invite residents or regular visitors to leave honest feedback (next goal: ${targetReviews}+ reviews).`
-          : `Print your Google review QR code at the billing counter or share the review link on WhatsApp right after a good order (next goal: ${targetReviews}+ reviews).`,
+          ? `Share your Google Maps review link in the society WhatsApp group once and invite residents or regular visitors to leave honest feedback (next milestone: ${targetReviews} reviews).`
+          : `Place your Google review QR code at the billing counter or share the review link on WhatsApp so every customer can leave honest feedback (next milestone: ${targetReviews} reviews).`,
       whyItMatters:
-        'Both steady recent reviews and higher review counts help new customers choose you over nearby alternatives.',
+        'Steady, genuine feedback helps future visitors know what to expect before visiting.',
       effort: 'medium',
       impact: 'high',
       priorityScore: 88,
@@ -191,6 +195,27 @@ export function generateDeterministicActions(
         targetReviews,
         ...(bucket === 'society' ? { isSociety: true } : {}),
       },
+    });
+  }
+
+  const compRatingCheck = checksById.get('comp_rating');
+  const compReviewsCheck = checksById.get('comp_reviews');
+  if (
+    competitors.availabilityReason === 'available' &&
+    (compRatingCheck?.status === 'fail' || compReviewsCheck?.status === 'fail')
+  ) {
+    actions.push({
+      id: 'act_competitiveness',
+      kind: 'finding',
+      title: 'Close the visibility gap with nearby peers',
+      whatToDo:
+        'Review what nearby listings display clearly (timings, photos, common praise in reviews) and keep inviting every customer for honest feedback while resolving repeat service complaints.',
+      whyItMatters:
+        'Customers comparing several nearby places often read both star ratings and review volume before deciding where to visit. (Higher review counts do not guarantee ranking changes.)',
+      effort: 'medium',
+      impact: 'medium',
+      priorityScore: 75,
+      sectionId: 'competitiveness',
     });
   }
 

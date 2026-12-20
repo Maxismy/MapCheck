@@ -90,18 +90,33 @@ export function ActionChecklist({
     return safeGet<Record<string, boolean>>(storageKey, {});
   }, [rawSaved, storageKey]);
 
+  const [fallbackCompleted, setFallbackCompleted] = useState<
+    Record<string, boolean>
+  >({});
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [fixItMode, setFixItMode] = useState(false);
   const [stepCursor, setStepCursor] = useState(0);
 
+  const effectiveCompleted = useMemo<Record<string, boolean>>(
+    () => ({ ...completedIds, ...fallbackCompleted }),
+    [completedIds, fallbackCompleted],
+  );
+
   const setActionDoneState = (id: string, done: boolean) => {
-    const next = { ...completedIds, [id]: done };
+    const next = { ...effectiveCompleted, [id]: done };
+    setFallbackCompleted(next);
     if (safeSet(storageKey, next)) {
+      setStorageWarning(null);
       window.dispatchEvent(new Event(PROGRESS_EVENT));
+    } else {
+      setStorageWarning(
+        'Browser storage is blocked or full — progress is kept for this session only.',
+      );
     }
   };
 
   const toggleActionDone = (id: string) => {
-    setActionDoneState(id, !completedIds[id]);
+    setActionDoneState(id, !effectiveCompleted[id]);
   };
 
   const formattedActions = useMemo(
@@ -109,9 +124,13 @@ export function ActionChecklist({
     [actions, bundle, lang],
   );
 
-  const completedCount = formattedActions.filter((a) => completedIds[a.id]).length;
+  const completedCount = formattedActions.filter(
+    (a) => effectiveCompleted[a.id],
+  ).length;
   const pendingSteps: HelperStepPayload[] = useMemo(() => {
-    const remaining = formattedActions.filter((a) => !completedIds[a.id]);
+    const remaining = formattedActions.filter(
+      (a) => !effectiveCompleted[a.id],
+    );
     const sourceList = remaining.length > 0 ? remaining : formattedActions;
     return sourceList.map((a) => ({
       title: a.title,
@@ -120,7 +139,7 @@ export function ActionChecklist({
         ? `/guides/${ACTION_TO_GUIDE[a.id]}?lang=${lang}`
         : undefined,
     }));
-  }, [formattedActions, completedIds, lang]);
+  }, [formattedActions, effectiveCompleted, lang]);
 
   const helperWhatsAppUrl = useMemo(
     () =>
@@ -171,7 +190,9 @@ export function ActionChecklist({
   };
 
   const enterFixItMode = () => {
-    const firstPending = formattedActions.findIndex((a) => !completedIds[a.id]);
+    const firstPending = formattedActions.findIndex(
+      (a) => !effectiveCompleted[a.id],
+    );
     setStepCursor(firstPending >= 0 ? firstPending : 0);
     setFixItMode(true);
   };
@@ -187,7 +208,7 @@ export function ActionChecklist({
   const advanceNextStep = (afterMarkingId?: string) => {
     if (formattedActions.length <= 1) return;
     const isMarkedDone = (id: string) =>
-      id === afterMarkingId ? true : Boolean(completedIds[id]);
+      id === afterMarkingId ? true : Boolean(effectiveCompleted[id]);
 
     for (let offset = 1; offset < formattedActions.length; offset++) {
       const candidateIdx = (safeIndex + offset) % formattedActions.length;
@@ -204,6 +225,14 @@ export function ActionChecklist({
       aria-labelledby="actions-heading"
       className="report-non-poster studio-card rounded-2xl p-5 sm:p-6"
     >
+      {storageWarning && (
+        <p
+          role="status"
+          className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          {storageWarning}
+        </p>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2
@@ -363,7 +392,7 @@ export function ActionChecklist({
       ) : (
         <ol className="mt-4 space-y-3">
           {formattedActions.map((action, index) => {
-            const isDone = Boolean(completedIds[action.id]);
+            const isDone = Boolean(effectiveCompleted[action.id]);
             return (
               <li
                 key={action.id}

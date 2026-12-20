@@ -1,5 +1,5 @@
 import type { CompetitorSummary, PlaceListing, ResolvedMapsLink } from '@/types';
-import { ProviderError, type PlacesDataProvider } from './types';
+import { ProviderError, type PlacesDataProvider, type PlacesDataResult } from './types';
 
 interface MockBundle {
   listing: PlaceListing;
@@ -232,9 +232,17 @@ export const MOCK_SAMPLE_PRESETS = [
 export class MockDataProvider implements PlacesDataProvider {
   readonly source = 'mock' as const;
 
-  async resolveListingAndCompetitors(resolved: ResolvedMapsLink): Promise<MockBundle> {
+  async resolveListingAndCompetitors(
+    resolved: ResolvedMapsLink,
+  ): Promise<PlacesDataResult> {
     if (resolved.placeId && MOCK_BUNDLES[resolved.placeId]) {
-      return structuredClone(MOCK_BUNDLES[resolved.placeId]);
+      const cloned = structuredClone(MOCK_BUNDLES[resolved.placeId]);
+      return {
+        ...cloned,
+        competitorAvailabilityReason:
+          cloned.competitors.length > 0 ? 'available' : 'no_matches',
+        reviewsIncluded: true,
+      };
     }
 
     throw new ProviderError(

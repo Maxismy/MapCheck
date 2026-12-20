@@ -152,6 +152,10 @@ export default function HomePage() {
   const input = userEditedInput ?? urlQuery;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inMemoryReport, setInMemoryReport] = useState<VisibilityReport | null>(
+    null,
+  );
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<{
     resolved: ResolvedMapsLink;
     report: VisibilityReport;
@@ -178,6 +182,8 @@ export default function HomePage() {
   }
 
   function clearActiveReport() {
+    setInMemoryReport(null);
+    setStorageWarning(null);
     safeSessionSet(SESSION_REPORT_KEY, null);
     window.dispatchEvent(new Event(SESSION_REPORT_EVENT));
     try {
@@ -190,8 +196,19 @@ export default function HomePage() {
   }
 
   function saveActiveReport(queryUsed: string, nextReport: VisibilityReport) {
-    safeSessionSet(SESSION_REPORT_KEY, { input: queryUsed, report: nextReport });
-    window.dispatchEvent(new Event(SESSION_REPORT_EVENT));
+    setInMemoryReport(nextReport);
+    const persisted = safeSessionSet(SESSION_REPORT_KEY, {
+      input: queryUsed,
+      report: nextReport,
+    });
+    if (persisted) {
+      setStorageWarning(null);
+      window.dispatchEvent(new Event(SESSION_REPORT_EVENT));
+    } else {
+      setStorageWarning(
+        'Browser storage is blocked or full — this report is visible now, but refreshing the page will clear it.',
+      );
+    }
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('q', queryUsed.slice(0, 200));
@@ -261,7 +278,7 @@ export default function HomePage() {
     void runCheck(input);
   }
 
-  const activeReport = savedSession?.report ?? null;
+  const activeReport = inMemoryReport ?? savedSession?.report ?? null;
 
   return (
     <div lang={toBcp47Lang(lang)} className="flex min-h-screen flex-col">
@@ -281,6 +298,15 @@ export default function HomePage() {
           onChangeLang={handleChangeLang}
           onGoHome={handleGoHome}
         />
+
+        {storageWarning && (
+          <div
+            role="status"
+            className="no-print mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            {storageWarning}
+          </div>
+        )}
 
         {activeReport ? (
           <ReportView

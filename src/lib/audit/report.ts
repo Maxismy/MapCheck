@@ -16,10 +16,17 @@ export async function buildVisibilityReportFromResolved(
   options: { forceMock?: boolean } = {},
 ): Promise<BuildReportResult> {
   const provider = getPlacesDataProvider(options.forceMock);
-  const { listing, competitors } =
-    await provider.resolveListingAndCompetitors(resolved);
+  const {
+    listing,
+    competitors,
+    competitorAvailabilityReason,
+    reviewsIncluded = true,
+  } = await provider.resolveListingAndCompetitors(resolved);
 
-  const scored = scoreListing(listing, competitors);
+  const scored = scoreListing(listing, competitors, undefined, {
+    competitorAvailabilityReason,
+    reviewsIncluded,
+  });
   const actions = generateDeterministicActions(
     listing,
     scored.categoryBucket,
@@ -28,7 +35,9 @@ export async function buildVisibilityReportFromResolved(
   );
 
   const apiDisclosures = [
-    'Public Google Places data returns up to 5 top reviews and up to 10 visible photos.',
+    reviewsIncluded
+      ? 'Public Google Places data returns up to 5 top reviews and up to 10 visible photos.'
+      : 'Review samples are currently disabled in server settings; recency and review text themes are marked unavailable rather than failed.',
     'Owner review replies, total photo counts, and private search/call views are not exposed by the public API.',
   ];
 
@@ -47,6 +56,7 @@ export async function buildVisibilityReportFromResolved(
     scoringVersion: SCORING_VERSION,
     generatedAt: new Date().toISOString(),
     dataSource: provider.source,
+    reviewsIncluded,
     categoryBucket: scored.categoryBucket,
     listing: {
       placeId: listing.placeId,
@@ -57,6 +67,12 @@ export async function buildVisibilityReportFromResolved(
         listing.primaryType?.replace(/_/g, ' ') ||
         'Local Listing',
       businessStatus: listing.businessStatus,
+      ...(listing.nationalPhoneNumber
+        ? { nationalPhoneNumber: listing.nationalPhoneNumber }
+        : {}),
+      ...(listing.weekdayDescriptions && listing.weekdayDescriptions.length > 0
+        ? { weekdayDescriptions: listing.weekdayDescriptions }
+        : {}),
       rating: listing.rating,
       userRatingCount: listing.userRatingCount,
       photoCountVisible: listing.photos.length,

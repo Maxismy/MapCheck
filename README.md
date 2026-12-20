@@ -10,7 +10,7 @@
       <img src="https://github.com/Maxismy/MapCheck/actions/workflows/ci.yml/badge.svg" alt="CI status" />
     </a>
     <img src="https://img.shields.io/badge/Languages-7_Indian_Scripts_%2B_Hinglish-065f46" alt="7 Languages" />
-    <img src="https://img.shields.io/badge/Tests-72_Passing_(9_Suites)-0f766e" alt="72 Tests Passing" />
+    <img src="https://img.shields.io/badge/Tests-82_Passing_(10_Suites)-0f766e" alt="82 Tests Passing" />
     <img src="https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-115e59" alt="WCAG 2.2 AA" />
     <img src="https://img.shields.io/badge/Dependencies-0_Vulnerabilities-047857" alt="0 Vulnerabilities" />
   </p>
@@ -90,7 +90,7 @@ Most local shops and co-operative housing societies lose walk-in customers and d
 
 ## How Scoring Works
 
-Scores (`0–100`) are deterministic (`SCORING_VERSION = 1`), inspectable at [`/how-we-calculate`](./src/app/how-we-calculate/page.tsx), and separated into **From your listing** findings vs **General tip** advice:
+Scores (`0–100`) are deterministic (`SCORING_VERSION = 2`), inspectable at [`/how-we-calculate`](./src/app/how-we-calculate/page.tsx), and separated into **From your listing** findings vs **General tip** advice:
 
 | Section | Weight | What It Evaluates |
 | --- | :---: | --- |
@@ -151,7 +151,7 @@ Open **`http://localhost:3000`** (`Node >= 22`, recommended `24` via [`.nvmrc`](
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint (zero non-null assertions enforced)
-npm test            # Vitest (9 suites, 72 tests)
+npm test            # Vitest (10 suites, 82 tests)
 npm run build       # Production Next.js build (23 static/dynamic targets)
 ```
 
@@ -166,7 +166,7 @@ npm run build       # Production Next.js build (23 static/dynamic targets)
 - [`src/lib/maps/link-resolver.ts`](./src/lib/maps/link-resolver.ts) — Universal Google Maps link expander + SSRF/DNS guardrails
 - [`src/lib/providers/`](./src/lib/providers/) — `MockDataProvider` and `zod`-validated `GooglePlacesProvider`
 - [`src/lib/security/`](./src/lib/security/) — `rate-limit.ts` (`HMAC-SHA256`) and `request-helpers.ts`
-- [`src/__tests__/`](./src/__tests__/) — 9 Vitest suites (`aeo-and-wizard`, `api-routes`, `contracts`, `description-generator`, `link-resolver`, `providers`, `scoring`, `security`, `toolkit-helpers`)
+- [`src/__tests__/`](./src/__tests__/) — 10 Vitest suites (`aeo-and-wizard`, `api-routes`, `contracts`, `description-generator`, `functional-hardening`, `link-resolver`, `providers`, `scoring`, `security`, `toolkit-helpers`)
 
 </details>
 

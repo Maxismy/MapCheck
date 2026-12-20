@@ -64,6 +64,15 @@ export function buildGoogleCalendarReminderUrl(input: RecheckReminderInput): str
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
+function fnv1aHex(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
 /**
  * Builds a standalone RFC 5545 .ics calendar reminder for offline download.
  */
@@ -73,7 +82,8 @@ export function buildRecheckIcsContent(input: RecheckReminderInput): string {
   const description = escapeIcsText(
     `Previous MapCheck score: ${input.score}/100.\nRe-check link: ${input.returnUrl}`,
   );
-  const uid = `mapcheck-recheck-${formatUtcIcsTimestamp(start)}@mapcheck.local`;
+  const shopHash = fnv1aHex(`${input.shopName}\n${input.returnUrl}`);
+  const uid = `mapcheck-recheck-${formatUtcIcsTimestamp(start)}-${shopHash}@mapcheck.local`;
 
   return [
     'BEGIN:VCALENDAR',

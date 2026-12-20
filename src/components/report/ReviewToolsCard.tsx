@@ -9,8 +9,10 @@ import {
   QrCode,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { CopyFallbackBox } from '@/components/common/AeoToolkitSnippets';
 import type { Lang } from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
+import { useCopyWithFallback } from '@/lib/utils/use-copy';
 import type { VisibilityReport } from '@/types';
 import { getGoogleMapsOpenUrl, getGoogleReviewUrl } from './theme';
 
@@ -89,7 +91,12 @@ export function ReviewToolsCard({ listing, lang }: ReviewToolsCardProps) {
   const { url: reviewUrl, isDemo } = getGoogleReviewUrl(listing);
   const directionsUrl = getGoogleMapsOpenUrl(listing);
 
-  const [copiedId, setCopiedId] = useState<'positive' | 'negative' | 'waSite' | null>(null);
+  const {
+    copiedKey: copiedId,
+    failedText,
+    copyText,
+    clearError,
+  } = useCopyWithFallback<'positive' | 'negative' | 'waSite'>();
   const [waPhoneInput, setWaPhoneInput] = useState('');
   const [instaInput, setInstaInput] = useState('');
 
@@ -115,14 +122,8 @@ export function ReviewToolsCard({ listing, lang }: ReviewToolsCardProps) {
     copy.waReviewMessageTemplate(listing.displayName, reviewUrl),
   )}`;
 
-  async function copyReply(kind: 'positive' | 'negative' | 'waSite', text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(kind);
-      window.setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // Clipboard may be unavailable in restricted contexts
-    }
+  function copyReply(kind: 'positive' | 'negative' | 'waSite', text: string) {
+    void copyText(kind, text);
   }
 
   return (
@@ -469,6 +470,9 @@ export function ReviewToolsCard({ listing, lang }: ReviewToolsCardProps) {
             </button>
           </div>
         </div>
+        {failedText && (
+          <CopyFallbackBox text={failedText} onDismiss={clearError} />
+        )}
       </section>
     </div>
   );

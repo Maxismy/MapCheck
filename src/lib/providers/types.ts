@@ -1,11 +1,20 @@
-import type { CompetitorSummary, PlaceListing, ResolvedMapsLink } from '@/types';
+import type {
+  CompetitorAvailabilityReason,
+  CompetitorSummary,
+  PlaceListing,
+  ResolvedMapsLink,
+} from '@/types';
+
+export interface PlacesDataResult {
+  listing: PlaceListing;
+  competitors: CompetitorSummary[];
+  competitorAvailabilityReason?: CompetitorAvailabilityReason;
+  reviewsIncluded?: boolean;
+}
 
 export interface PlacesDataProvider {
   readonly source: 'mock' | 'google_places';
-  resolveListingAndCompetitors(resolved: ResolvedMapsLink): Promise<{
-    listing: PlaceListing;
-    competitors: CompetitorSummary[];
-  }>;
+  resolveListingAndCompetitors(resolved: ResolvedMapsLink): Promise<PlacesDataResult>;
 }
 
 export class ProviderError extends Error {

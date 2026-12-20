@@ -1,10 +1,11 @@
 'use client';
 
 import { Bot, HelpCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   AeoFaqList,
   AeoSchemaDisclosure,
+  CopyFallbackBox,
   SignalPillGrid,
 } from '@/components/common/AeoToolkitSnippets';
 import {
@@ -16,6 +17,7 @@ import { extractFriendlyArea } from '@/lib/content/description-generator';
 import type { Lang } from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
 import { cn } from '@/lib/utils/cn';
+import { useCopyWithFallback } from '@/lib/utils/use-copy';
 import type { VisibilityReport } from '@/types';
 
 interface AeoReadinessCardProps {
@@ -25,14 +27,21 @@ interface AeoReadinessCardProps {
 
 export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
   const { ui: copy } = useLocaleBundle(lang);
-  const [copiedTarget, setCopiedTarget] = useState<'faq' | 'schema' | null>(
-    null,
-  );
+  const { copiedKey, failedText, copyText, clearError } =
+    useCopyWithFallback<'faq' | 'schema'>();
 
-  const area = useMemo(
-    () => extractFriendlyArea(report.listing.formattedAddress, lang),
-    [report.listing.formattedAddress, lang],
-  );
+  const area = useMemo(() => {
+    if (
+      !report.listing.formattedAddress ||
+      report.listing.formattedAddress.startsWith('Simulated preview')
+    ) {
+      return undefined;
+    }
+    return extractFriendlyArea(report.listing.formattedAddress, lang);
+  }, [report.listing.formattedAddress, lang]);
+
+  const hoursText = report.listing.weekdayDescriptions?.join('; ');
+  const phone = report.listing.nationalPhoneNumber;
 
   const aeo = useMemo(() => computeAeoSignals(report, lang), [report, lang]);
 
@@ -43,6 +52,8 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
         categoryLabel: report.listing.categoryLabel,
         bucket: report.categoryBucket,
         area,
+        phone,
+        hoursText,
         lang,
       }),
     [
@@ -50,6 +61,8 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
       report.listing.categoryLabel,
       report.categoryBucket,
       area,
+      phone,
+      hoursText,
       lang,
     ],
   );
@@ -61,6 +74,7 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
         categoryLabel: report.listing.categoryLabel,
         bucket: report.categoryBucket,
         area,
+        phone,
         faqs,
       }),
     [
@@ -68,6 +82,7 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
       report.listing.categoryLabel,
       report.categoryBucket,
       area,
+      phone,
       faqs,
     ],
   );
@@ -76,21 +91,15 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
     () =>
       aeo.checks.map((signal) => ({
         id: signal.id,
-        label: copy.aeoSignals[signal.id],
+        label:
+          signal.status === 'unavailable'
+            ? `${copy.aeoSignals[signal.id]} (N/A)`
+            : copy.aeoSignals[signal.id],
         passed: signal.passed,
+        status: signal.status,
       })),
     [aeo.checks, copy.aeoSignals],
   );
-
-  async function handleCopyText(target: 'faq' | 'schema', text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedTarget(target);
-      window.setTimeout(() => setCopiedTarget(null), 2000);
-    } catch {
-      // Clipboard may be unavailable in restricted contexts
-    }
-  }
 
   const scoreToneClass =
     aeo.score >= 80
@@ -133,6 +142,12 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
         </span>
       </div>
 
+      {report.reviewsIncluded === false && (
+        <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300">
+          Review samples are currently disabled in server settings, so review proof is marked N/A instead of missing.
+        </p>
+      )}
+
       <SignalPillGrid items={signalItems} className="mt-4" />
 
       <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-emerald-950 dark:bg-[#0c1412]">
@@ -145,17 +160,22 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
       </div>
 
       <div className="mt-4 space-y-2.5">
-        <h3 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          {copy.aeoFaqTitle}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            {copy.aeoFaqTitle}
+          </h3>
+          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950 dark:bg-amber-950/60 dark:text-amber-200">
+            Draft — confirm bracketed facts
+          </span>
+        </div>
 
         <AeoFaqList
           faqs={faqs}
           copyButtonLabel={copy.aeoFaqCopyBtn}
           copiedLabel={copy.copiedBtn}
-          copied={copiedTarget === 'faq'}
-          onCopy={(plainText) => void handleCopyText('faq', plainText)}
+          copied={copiedKey === 'faq'}
+          onCopy={(plainText) => void copyText('faq', plainText)}
           variant="primary"
         />
       </div>
@@ -165,12 +185,16 @@ export function AeoReadinessCard({ report, lang }: AeoReadinessCardProps) {
         summaryLabel={copy.aeoSchemaTitle}
         copyButtonLabel={copy.aeoSchemaCopyBtn}
         copiedLabel={copy.copiedBtn}
-        copied={copiedTarget === 'schema'}
-        onCopy={(scriptTag) => void handleCopyText('schema', scriptTag)}
+        copied={copiedKey === 'schema'}
+        onCopy={(scriptTag) => void copyText('schema', scriptTag)}
       />
 
+      {failedText && (
+        <CopyFallbackBox text={failedText} onDismiss={clearError} />
+      )}
+
       <div role="status" aria-live="polite" className="sr-only">
-        {copiedTarget ? copy.copiedBtn : ''}
+        {copiedKey ? copy.copiedBtn : ''}
       </div>
     </section>
   );

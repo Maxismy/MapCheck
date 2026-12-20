@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowLeft, Bot, ShieldCheck, Video } from 'lucide-react';
+import { ArrowLeft, Bot, RotateCcw, ShieldCheck, Trash2, Video } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { SignalPillGrid } from '@/components/common/AeoToolkitSnippets';
 import { SiteFooter } from '@/components/common/SiteFooter';
 import { AppHeader } from '@/components/home/AppHeader';
@@ -17,9 +17,53 @@ import {
   type WizardCategoryId,
 } from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
+import { safeGet, safeSet } from '@/lib/storage/safe-storage';
 import { cn } from '@/lib/utils/cn';
+import { useCopyWithFallback } from '@/lib/utils/use-copy';
 import { WIZARD_CATEGORIES, WizardDetailsCard } from './WizardDetailsCard';
 import { WizardSetupPackCard } from './WizardSetupPackCard';
+
+const DRAFT_STORAGE_KEY = 'mapcheck_create_draft_v1';
+const DRAFT_EVENT = 'mapcheck-create-draft-change';
+
+function subscribeDraft(onStoreChange: () => void): () => void {
+  window.addEventListener('storage', onStoreChange);
+  window.addEventListener(DRAFT_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('storage', onStoreChange);
+    window.removeEventListener(DRAFT_EVENT, onStoreChange);
+  };
+}
+
+function getDraftSnapshot(): string {
+  try {
+    return window.localStorage.getItem(DRAFT_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+interface WizardDraft {
+  shopName: string;
+  categoryId: WizardCategoryId;
+  customCategory: string;
+  area: string;
+  phoneInput: string;
+  hoursIndex: number | 'custom';
+  customHours: string;
+  verifyChecks: [boolean, boolean, boolean];
+}
+
+const EMPTY_DRAFT: WizardDraft = {
+  shopName: '',
+  categoryId: 'kirana',
+  customCategory: '',
+  area: '',
+  phoneInput: '',
+  hoursIndex: 0,
+  customHours: '',
+  verifyChecks: [false, false, false],
+};
 
 interface CreateListingWizardProps {
   initialLang: Lang;
@@ -27,7 +71,7 @@ interface CreateListingWizardProps {
 
 /**
  * Offline $0 onboarding wizard helping unlisted shops prepare an anti-suspension
- * Google Business Profile entry, video verification checklist, and AI/AEO kit.
+ * Google Business Profile entry, video verification checklist, and AEO draft kit.
  */
 export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
   const router = useRouter();
@@ -45,13 +89,134 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
   const [verifyChecks, setVerifyChecks] = useState<[boolean, boolean, boolean]>(
     [false, false, false],
   );
-  const [copiedTarget, setCopiedTarget] = useState<
-    'desc' | 'faq' | 'schema' | 'wa' | null
-  >(null);
+  const [factsConfirmed, setFactsConfirmed] = useState(false);
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  const [draftStorageNotice, setDraftStorageNotice] = useState<string | null>(
+    null,
+  );
+
+  const { copiedKey, failedText, copyText, clearError } = useCopyWithFallback<
+    'desc' | 'faq' | 'schema' | 'wa'
+  >();
+
+  const rawSavedDraft = useSyncExternalStore(
+    subscribeDraft,
+    getDraftSnapshot,
+    () => '',
+  );
+  const savedDraft = useMemo<Partial<WizardDraft> | null>(() => {
+    if (!rawSavedDraft) return null;
+    return safeGet<Partial<WizardDraft> | null>(DRAFT_STORAGE_KEY, null);
+  }, [rawSavedDraft]);
 
   useEffect(() => {
     document.documentElement.lang = toBcp47Lang(lang);
   }, [lang]);
+
+  function persistDraft(next: WizardDraft) {
+    if (safeSet(DRAFT_STORAGE_KEY, next)) {
+      setDraftStorageNotice(null);
+      window.dispatchEvent(new Event(DRAFT_EVENT));
+    } else {
+      setDraftStorageNotice(
+        'Browser storage is unavailable — your draft will stay active only while this tab stays open.',
+      );
+    }
+  }
+
+  function updateDraft(patch: Partial<WizardDraft>) {
+    const next: WizardDraft = {
+      shopName: patch.shopName ?? shopName,
+      categoryId: patch.categoryId ?? categoryId,
+      customCategory: patch.customCategory ?? customCategory,
+      area: patch.area ?? area,
+      phoneInput: patch.phoneInput ?? phoneInput,
+      hoursIndex: patch.hoursIndex ?? hoursIndex,
+      customHours: patch.customHours ?? customHours,
+      verifyChecks: patch.verifyChecks ?? verifyChecks,
+    };
+    if (patch.shopName !== undefined) setShopName(patch.shopName);
+    if (patch.categoryId !== undefined) setCategoryId(patch.categoryId);
+    if (patch.customCategory !== undefined) {
+      setCustomCategory(patch.customCategory);
+    }
+    if (patch.area !== undefined) setArea(patch.area);
+    if (patch.phoneInput !== undefined) setPhoneInput(patch.phoneInput);
+    if (patch.hoursIndex !== undefined) setHoursIndex(patch.hoursIndex);
+    if (patch.customHours !== undefined) setCustomHours(patch.customHours);
+    if (patch.verifyChecks !== undefined) setVerifyChecks(patch.verifyChecks);
+    setDraftDismissed(true);
+    persistDraft(next);
+  }
+
+  function handleRestoreDraft() {
+    if (!savedDraft) return;
+    if (typeof savedDraft.shopName === 'string') setShopName(savedDraft.shopName);
+    if (
+      savedDraft.categoryId &&
+      WIZARD_CATEGORIES.some((c) => c.id === savedDraft.categoryId)
+    ) {
+      setCategoryId(savedDraft.categoryId);
+    }
+    if (typeof savedDraft.customCategory === 'string') {
+      setCustomCategory(savedDraft.customCategory);
+    }
+    if (typeof savedDraft.area === 'string') setArea(savedDraft.area);
+    if (typeof savedDraft.phoneInput === 'string') {
+      setPhoneInput(savedDraft.phoneInput);
+    }
+    if (
+      savedDraft.hoursIndex === 'custom' ||
+      typeof savedDraft.hoursIndex === 'number'
+    ) {
+      setHoursIndex(savedDraft.hoursIndex);
+    }
+    if (typeof savedDraft.customHours === 'string') {
+      setCustomHours(savedDraft.customHours);
+    }
+    if (
+      Array.isArray(savedDraft.verifyChecks) &&
+      savedDraft.verifyChecks.length === 3
+    ) {
+      setVerifyChecks([
+        Boolean(savedDraft.verifyChecks[0]),
+        Boolean(savedDraft.verifyChecks[1]),
+        Boolean(savedDraft.verifyChecks[2]),
+      ]);
+    }
+    setFactsConfirmed(false);
+    setDraftDismissed(true);
+  }
+
+  function handleClearDraft() {
+    setShopName(EMPTY_DRAFT.shopName);
+    setCategoryId(EMPTY_DRAFT.categoryId);
+    setCustomCategory(EMPTY_DRAFT.customCategory);
+    setArea(EMPTY_DRAFT.area);
+    setPhoneInput(EMPTY_DRAFT.phoneInput);
+    setHoursIndex(EMPTY_DRAFT.hoursIndex);
+    setCustomHours(EMPTY_DRAFT.customHours);
+    setVerifyChecks(EMPTY_DRAFT.verifyChecks);
+    setFactsConfirmed(false);
+    setDraftDismissed(true);
+    setDraftStorageNotice(null);
+    clearError();
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+      window.dispatchEvent(new Event(DRAFT_EVENT));
+    } catch {
+      // Ignore storage removal errors
+    }
+  }
+
+  const hasSavedRestorableDraft =
+    !draftDismissed &&
+    Boolean(
+      savedDraft &&
+        (savedDraft.shopName?.trim() ||
+          savedDraft.area?.trim() ||
+          savedDraft.phoneInput?.trim()),
+    );
 
   const selectedCategoryMeta = useMemo(
     () =>
@@ -66,11 +231,14 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
 
   const effectiveHours =
     hoursIndex === 'custom'
-      ? customHours.trim() || copy.createHoursPresets[0]
-      : copy.createHoursPresets[hoursIndex] ?? copy.createHoursPresets[0];
+      ? customHours.trim() || undefined
+      : copy.createHoursPresets[hoursIndex];
 
   const trimmedName = shopName.trim();
-  const trimmedArea = area.trim() || 'India';
+  const trimmedArea = area.trim() || undefined;
+  const isIncompleteDraft =
+    trimmedName.length < 2 || !trimmedArea || !effectiveHours;
+
   const nameHygiene = useMemo(
     () =>
       trimmedName
@@ -94,12 +262,12 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
       {
         id: 'area',
         label: copy.createReadinessSignals.area,
-        passed: area.trim().length >= 3,
+        passed: Boolean(trimmedArea && trimmedArea.length >= 3),
       },
       {
         id: 'hours',
         label: copy.createReadinessSignals.hours,
-        passed: hoursIndex !== 'custom' || customHours.trim().length >= 3,
+        passed: Boolean(effectiveHours && effectiveHours.length >= 3),
       },
       {
         id: 'contact',
@@ -116,9 +284,8 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
       copy.createReadinessSignals,
       trimmedName,
       nameHygiene,
-      area,
-      hoursIndex,
-      customHours,
+      trimmedArea,
+      effectiveHours,
       mobile.isValid,
       verifyChecks,
     ],
@@ -190,7 +357,6 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
         bucket: selectedCategoryMeta.bucket,
         area: trimmedArea,
         phone: formattedPhone,
-        hoursText: effectiveHours,
         websiteUrl: waWebsiteUrl || undefined,
         faqs,
       }),
@@ -200,7 +366,6 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
       selectedCategoryMeta.bucket,
       trimmedArea,
       formattedPhone,
-      effectiveHours,
       waWebsiteUrl,
       faqs,
     ],
@@ -209,9 +374,10 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
   const helperPackUrl = useMemo(() => {
     const lines = [
       copy.createHelperPackHeader(displayNameForPack),
+      isIncompleteDraft ? '[DRAFT — please confirm missing details]' : '',
       `${copy.createHelperCategoryPrefix} ${effectiveCategoryLabel}`,
-      `${copy.createHelperAreaPrefix} ${trimmedArea}`,
-      `${copy.createHelperHoursPrefix} ${effectiveHours}`,
+      trimmedArea ? `${copy.createHelperAreaPrefix} ${trimmedArea}` : '',
+      effectiveHours ? `${copy.createHelperHoursPrefix} ${effectiveHours}` : '',
       formattedPhone ? `${copy.createHelperPhonePrefix} ${formattedPhone}` : '',
       waWebsiteUrl ? `${copy.createHelperWebsitePrefix} ${waWebsiteUrl}` : '',
       '',
@@ -224,6 +390,7 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
   }, [
     copy,
     displayNameForPack,
+    isIncompleteDraft,
     effectiveCategoryLabel,
     trimmedArea,
     effectiveHours,
@@ -232,25 +399,14 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
     generatedDescription,
   ]);
 
-  async function copyValue(
-    target: 'desc' | 'faq' | 'schema' | 'wa',
-    value: string,
-  ) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedTarget(target);
-      window.setTimeout(() => setCopiedTarget(null), 2000);
-    } catch {
-      // Ignore restricted clipboard contexts
-    }
-  }
-
   function toggleVerify(idx: 0 | 1 | 2) {
-    setVerifyChecks((prev) => {
-      const next: [boolean, boolean, boolean] = [prev[0], prev[1], prev[2]];
-      next[idx] = !next[idx];
-      return next;
-    });
+    const next: [boolean, boolean, boolean] = [
+      verifyChecks[0],
+      verifyChecks[1],
+      verifyChecks[2],
+    ];
+    next[idx] = !next[idx];
+    updateDraft({ verifyChecks: next });
   }
 
   return (
@@ -263,13 +419,24 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
         />
 
         <div className="mb-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-emerald-900 hover:underline dark:text-emerald-300"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {copy.createBackToScanner}
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link
+              href="/"
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-emerald-900 hover:underline dark:text-emerald-300"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              {copy.createBackToScanner}
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleClearDraft}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-emerald-900 dark:bg-[#0c1412] dark:text-slate-300 dark:hover:bg-emerald-950/60"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear draft
+            </button>
+          </div>
 
           <h1 className="display-heading mt-3 text-2xl font-bold text-slate-950 dark:text-slate-50 sm:text-3xl">
             {copy.createPageTitle}
@@ -282,6 +449,43 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.createZeroQuotaNote}</span>
           </div>
+
+          {hasSavedRestorableDraft && (
+            <div
+              role="status"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100"
+            >
+              <span>
+                Saved draft found{savedDraft?.shopName ? ` for "${savedDraft.shopName}"` : ''}.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRestoreDraft}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-emerald-900 px-3 py-1 font-bold text-white hover:bg-emerald-950 dark:bg-emerald-500 dark:text-emerald-950"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Restore draft
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftDismissed(true)}
+                  className="px-2 py-1 underline hover:opacity-80"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {draftStorageNotice && (
+            <p
+              role="status"
+              className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              {draftStorageNotice}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -289,24 +493,45 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
             <WizardDetailsCard
               copy={copy}
               shopName={shopName}
-              onShopNameChange={setShopName}
+              onShopNameChange={(val) => {
+                updateDraft({ shopName: val });
+                setFactsConfirmed(false);
+              }}
               nameHygiene={nameHygiene}
               categoryId={categoryId}
-              onCategoryChange={setCategoryId}
+              onCategoryChange={(val) => {
+                updateDraft({ categoryId: val });
+                setFactsConfirmed(false);
+              }}
               customCategory={customCategory}
-              onCustomCategoryChange={setCustomCategory}
+              onCustomCategoryChange={(val) => {
+                updateDraft({ customCategory: val });
+                setFactsConfirmed(false);
+              }}
               area={area}
-              onAreaChange={setArea}
+              onAreaChange={(val) => {
+                updateDraft({ area: val });
+                setFactsConfirmed(false);
+              }}
               phoneInput={phoneInput}
-              onPhoneInputChange={setPhoneInput}
+              onPhoneInputChange={(val) => {
+                updateDraft({ phoneInput: val });
+                setFactsConfirmed(false);
+              }}
               isPhoneValid={mobile.isValid}
               waWebsiteUrl={waWebsiteUrl}
-              copiedWa={copiedTarget === 'wa'}
-              onCopyWa={(url) => void copyValue('wa', url)}
+              copiedWa={copiedKey === 'wa'}
+              onCopyWa={(url) => void copyText('wa', url)}
               hoursIndex={hoursIndex}
-              onHoursIndexChange={setHoursIndex}
+              onHoursIndexChange={(val) => {
+                updateDraft({ hoursIndex: val });
+                setFactsConfirmed(false);
+              }}
               customHours={customHours}
-              onCustomHoursChange={setCustomHours}
+              onCustomHoursChange={(val) => {
+                updateDraft({ customHours: val });
+                setFactsConfirmed(false);
+              }}
             />
 
             <section
@@ -388,19 +613,24 @@ export function CreateListingWizard({ initialLang }: CreateListingWizardProps) {
 
             <WizardSetupPackCard
               copy={copy}
+              isIncompleteDraft={isIncompleteDraft}
+              factsConfirmed={factsConfirmed}
+              onFactsConfirmedChange={setFactsConfirmed}
               generatedDescription={generatedDescription}
               onShuffleDescription={() => setVariantOffset((v) => v + 1)}
               faqs={faqs}
               jsonLd={jsonLd}
               helperPackUrl={helperPackUrl}
-              copiedTarget={copiedTarget}
-              onCopy={(target, val) => void copyValue(target, val)}
+              copiedTarget={copiedKey}
+              failedText={failedText}
+              onDismissCopyError={clearError}
+              onCopy={(target, val) => void copyText(target, val)}
             />
           </div>
         </div>
 
         <div role="status" aria-live="polite" className="sr-only">
-          {copiedTarget ? copy.copiedBtn : ''}
+          {copiedKey ? copy.copiedBtn : ''}
         </div>
       </main>
 

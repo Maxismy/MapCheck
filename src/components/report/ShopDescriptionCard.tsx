@@ -2,12 +2,14 @@
 
 import { Camera, Check, Copy, FileText, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { CopyFallbackBox } from '@/components/common/AeoToolkitSnippets';
 import {
   generateShopDescription,
   getPhotoShotChecklist,
 } from '@/lib/content/description-generator';
 import type { Lang } from '@/lib/content/i18n';
 import { useLocaleBundle } from '@/lib/content/use-locale';
+import { useCopyWithFallback } from '@/lib/utils/use-copy';
 import type { ListingCategoryBucket, VisibilityReport } from '@/types';
 
 interface ShopDescriptionCardProps {
@@ -23,7 +25,8 @@ export function ShopDescriptionCard({
 }: ShopDescriptionCardProps) {
   const { ui: copy } = useLocaleBundle(lang);
   const [variantOffset, setVariantOffset] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const { copiedKey, failedText, copyText, clearError } =
+    useCopyWithFallback<'desc'>();
 
   const description = generateShopDescription(
     listing,
@@ -32,16 +35,6 @@ export function ShopDescriptionCard({
     variantOffset,
   );
   const photoShots = getPhotoShotChecklist(bucket, lang);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(description);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard may be unavailable in restricted contexts
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -73,16 +66,16 @@ export function ShopDescriptionCard({
         </div>
 
         <div role="status" aria-live="polite" className="sr-only">
-          {copied ? copy.copiedBtn : ''}
+          {copiedKey === 'desc' ? copy.copiedBtn : ''}
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2.5">
           <button
             type="button"
-            onClick={() => void handleCopy()}
+            onClick={() => void copyText('desc', description)}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-bold text-white transition-[background-color,transform] duration-150 ease-out hover:bg-emerald-950 active:scale-[0.99] dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400 sm:flex-none"
           >
-            {copied ? (
+            {copiedKey === 'desc' ? (
               <>
                 <Check className="h-4 w-4" aria-hidden="true" />
                 {copy.copiedBtn}
@@ -98,7 +91,7 @@ export function ShopDescriptionCard({
           <button
             type="button"
             onClick={() => {
-              setCopied(false);
+              clearError();
               setVariantOffset((v) => v + 1);
             }}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition-[background-color,transform] duration-150 ease-out hover:bg-slate-100 active:scale-[0.99] dark:border-emerald-800 dark:bg-[#0c1412] dark:text-slate-100 dark:hover:bg-emerald-950 sm:flex-none"
@@ -107,6 +100,10 @@ export function ShopDescriptionCard({
             {copy.descShuffle}
           </button>
         </div>
+
+        {failedText && (
+          <CopyFallbackBox text={failedText} onDismiss={clearError} />
+        )}
       </section>
 
       {/* 4-Photo Shot Checklist */}

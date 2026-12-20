@@ -53,7 +53,7 @@ describe('API route handlers', () => {
     };
     expect(authedData.status).toBe('ok');
     expect(['mock', 'google_places']).toContain(authedData.mode);
-    expect(authedData.scoringVersion).toBe(1);
+    expect(authedData.scoringVersion).toBe(2);
   });
 
   it('rejects malformed JSON and invalid payloads on POST /api/check', async () => {
@@ -100,7 +100,7 @@ describe('API route handlers', () => {
     expect(json.resolved.resolutionMethod).toBe('mock_preset');
     expect(json.report.listing.displayName).toContain('Chai');
     expect(json.report.overallScore).toBeGreaterThan(0);
-    expect(json.report.scoringVersion).toBe(1);
+    expect(json.report.scoringVersion).toBe(2);
 
     const textRes = await checkPost(
       makeCheckRequest({ input: 'Ganesh Kirana Pune', forceMock: true }, '203.0.113.15'),

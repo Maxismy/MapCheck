@@ -89,6 +89,7 @@ export type ActionId =
   | 'act_photo_quality'
   | 'act_get_reviews'
   | 'act_fix_rating'
+  | 'act_competitiveness'
   | 'act_website'
   | 'act_category'
   | 'act_reply_reviews'
@@ -138,8 +139,18 @@ export interface ActionItem {
   meta?: ActionItemMeta;
 }
 
+export type CompetitorAvailabilityReason =
+  | 'available'
+  | 'no_matches'
+  | 'lookup_failed'
+  | 'missing_location_or_category'
+  | 'insufficient_peer_metrics';
+
 export interface CompetitorBenchmark {
   competitorCount: number;
+  ratingSampleCount?: number;
+  reviewCountSampleCount?: number;
+  availabilityReason?: CompetitorAvailabilityReason;
   medianRating: number | null;
   medianReviewCount: number | null;
   topCompetitors: CompetitorSummary[];
@@ -163,6 +174,7 @@ export interface VisibilityReport {
   scoringVersion: number;
   generatedAt: string;
   dataSource: DataSourceMode;
+  reviewsIncluded?: boolean;
   categoryBucket: ListingCategoryBucket;
   listing: {
     placeId: string;
@@ -170,6 +182,8 @@ export interface VisibilityReport {
     formattedAddress?: string;
     categoryLabel: string;
     businessStatus?: string;
+    nationalPhoneNumber?: string;
+    weekdayDescriptions?: string[];
     rating?: number;
     userRatingCount?: number;
     photoCountVisible: number;

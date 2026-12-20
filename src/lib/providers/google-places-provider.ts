@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { SCORING_CONFIG } from '@/lib/audit/scoring-config';
 import { logEvent } from '@/lib/observability/logger';
 import type {
+  CompetitorAvailabilityReason,
   CompetitorSummary,
   LatLng,
   PlaceListing,
@@ -337,9 +339,15 @@ export class GooglePlacesProvider implements PlacesDataProvider {
   private async fetchNearbyCompetitors(
     listing: PlaceListing,
     deadlineAt: number,
-  ): Promise<CompetitorSummary[]> {
+  ): Promise<{
+    competitors: CompetitorSummary[];
+    availabilityReason: CompetitorAvailabilityReason;
+  }> {
     if (!listing.location || !listing.primaryType) {
-      return [];
+      return {
+        competitors: [],
+        availabilityReason: 'missing_location_or_category',
+      };
     }
 
     try {
@@ -357,7 +365,7 @@ export class GooglePlacesProvider implements PlacesDataProvider {
                   latitude: listing.location.lat,
                   longitude: listing.location.lng,
                 },
-                radius: 1000.0,
+                radius: SCORING_CONFIG.competitiveness.radiusMeters,
               },
             },
           }),
@@ -367,7 +375,7 @@ export class GooglePlacesProvider implements PlacesDataProvider {
         deadlineAt,
       );
 
-      return (data.places ?? [])
+      const competitors = (data.places ?? [])
         .filter((p: GooglePlaceResponse) => p.id && p.id !== listing.placeId)
         .map((p: GooglePlaceResponse) => ({
           placeId: p.id,
@@ -376,17 +384,26 @@ export class GooglePlacesProvider implements PlacesDataProvider {
           rating: p.rating,
           userRatingCount: p.userRatingCount,
         }));
+
+      return {
+        competitors,
+        availabilityReason: competitors.length > 0 ? 'available' : 'no_matches',
+      };
     } catch (err) {
       logEvent('warn', 'google_places_nearby_failed', {
         reason: err instanceof Error ? err.message : 'unknown',
       });
       // Competitor lookup failure should not fail the primary listing report
-      return [];
+      return {
+        competitors: [],
+        availabilityReason: 'lookup_failed',
+      };
     }
   }
 
   async resolveListingAndCompetitors(resolved: ResolvedMapsLink) {
     const deadlineAt = Date.now() + 24_000;
+    const reviewsIncluded = process.env.GOOGLE_PLACES_INCLUDE_REVIEWS !== 'false';
     let listing: PlaceListing;
     if (resolved.placeId) {
       try {
@@ -416,7 +433,15 @@ export class GooglePlacesProvider implements PlacesDataProvider {
       listing = await this.fetchPlaceDetails(placeId, deadlineAt);
     }
 
-    const competitors = await this.fetchNearbyCompetitors(listing, deadlineAt);
-    return { listing, competitors };
+    const { competitors, availabilityReason } = await this.fetchNearbyCompetitors(
+      listing,
+      deadlineAt,
+    );
+    return {
+      listing,
+      competitors,
+      competitorAvailabilityReason: availabilityReason,
+      reviewsIncluded,
+    };
   }
 }

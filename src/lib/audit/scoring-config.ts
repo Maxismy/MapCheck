@@ -1,4 +1,4 @@
-export const SCORING_VERSION = 1;
+export const SCORING_VERSION = 2;
 
 export const SCORING_CONFIG = {
   weights: {
@@ -6,6 +6,10 @@ export const SCORING_CONFIG = {
     photos: 20,
     reviews: 30,
     competitiveness: 15,
+  },
+  bands: {
+    goodMin: 75,
+    okayMin: 50,
   },
   profile: {
     operationalPoints: 15,
@@ -19,6 +23,8 @@ export const SCORING_CONFIG = {
     maxTitleWords: 7,
   },
   photos: {
+    targetCount: 8,
+    countMaxPoints: 75,
     countTiers: [
       { min: 8, points: 75, status: 'pass' as const },
       { min: 4, points: 50, status: 'partial' as const },
@@ -31,7 +37,20 @@ export const SCORING_CONFIG = {
   },
   reviews: {
     ratingMaxPoints: 40,
+    ratingGoodMin: 4.3,
+    ratingGoodTop: 4.5,
+    ratingGoodFloorPoints: 36,
+    ratingOkayMin: 3.8,
+    ratingOkayFloorPoints: 24,
+    ratingLowMin: 3.0,
+    ratingLowFloorPoints: 8,
     volumeMaxPoints: 35,
+    volumeGoodMin: 100,
+    volumeMidMin: 25,
+    volumeMidFloorPoints: 22,
+    volumeLowMin: 5,
+    volumeLowFloorPoints: 10,
+    volumeSingleFloorPoints: 2,
     recencyMaxPoints: 25,
     recencyWindowDays: 90,
   },
@@ -40,5 +59,14 @@ export const SCORING_CONFIG = {
     reviewsMaxPoints: 50,
     alwaysPassRatingFloor: 4.5,
     medianToleranceDiff: -0.1,
+    ratingPartialDiff: -0.3,
+    ratingPartialFloorPoints: 28,
+    ratingPartialTopPoints: 46,
+    ratingFailMinDiff: -0.8,
+    ratingFailFloorPoints: 10,
+    reviewRatioPassMin: 0.9,
+    reviewRatioPartialMin: 0.45,
+    reviewRatioFloorPoints: 10,
+    radiusMeters: 1000,
   },
 } as const;
