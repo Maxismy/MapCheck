@@ -27,7 +27,7 @@ describe('AEO signals & Create-Listing wizard helpers', () => {
     const aeo = computeAeoSignals(report, 'en');
     expect(aeo.score).toBe(100);
     expect(aeo.checks.every((c) => c.passed)).toBe(true);
-    expect(aeo.promptExample.toLowerCase()).toContain('open now');
+    expect(aeo.promptExample.toLowerCase()).toContain('malviya nagar');
   });
 
   it('penalizes AEO entity check when a listing is permanently closed', async () => {
@@ -87,7 +87,7 @@ describe('AEO signals & Create-Listing wizard helpers', () => {
       bucket: 'eatery',
       area: 'Indiranagar, Bengaluru',
       phone: '+91 9876543210',
-      hoursText: '7:00 AM – 10:00 PM',
+      structuredHours: 'Mo-Su 07:00-22:00',
       websiteUrl: 'https://wa.me/919876543210',
       faqs,
     });
@@ -102,10 +102,33 @@ describe('AEO signals & Create-Listing wizard helpers', () => {
     expect(parsed['@graph'][0]['@type']).toBe('FoodEstablishment');
     expect(parsed['@graph'][0].name).toBe('Ganesh Tea Stall');
     expect(parsed['@graph'][0].telephone).toBe('+91 9876543210');
+    expect(parsed['@graph'][0].openingHours).toBe('Mo-Su 07:00-22:00');
     expect(parsed['@graph'][0].url).toBe('https://wa.me/919876543210');
+    expect(
+      (parsed['@graph'][0].address as Record<string, unknown>).addressLocality,
+    ).toBe('Indiranagar, Bengaluru');
+    expect(
+      (parsed['@graph'][0].address as Record<string, unknown>).streetAddress,
+    ).toBeUndefined();
     expect(parsed['@graph'][1]['@type']).toBe('FAQPage');
     expect(Array.isArray(parsed['@graph'][1].mainEntity)).toBe(true);
     expect((parsed['@graph'][1].mainEntity as unknown[]).length).toBe(5);
+
+    // Free-form hours & broad "India" area must be omitted instead of mislabeled
+    const omitted = JSON.parse(
+      buildShopJsonLd({
+        shopName: 'Blank Area Shop',
+        categoryLabel: 'Store',
+        bucket: 'shop',
+        area: 'India',
+        structuredHours: '9 AM to 9 PM daily',
+        websiteUrl: 'javascript:alert(1)',
+        faqs,
+      }),
+    ) as { '@graph': Array<Record<string, unknown>> };
+    expect(omitted['@graph'][0].address).toBeUndefined();
+    expect(omitted['@graph'][0].openingHours).toBeUndefined();
+    expect(omitted['@graph'][0].url).toBeUndefined();
   });
 
   it('reuses display name hygiene rules cleanly for the new-listing wizard', () => {

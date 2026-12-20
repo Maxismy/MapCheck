@@ -54,9 +54,16 @@ export function CompetitorRadar({
         {copy.nearbyTitle}
       </h2>
 
-      {competitors.competitorCount === 0 ? (
+      {competitors.competitorCount === 0 ||
+      competitors.availabilityReason === 'insufficient_peer_metrics' ? (
         <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-          {copy.nearbyEmpty}
+          {competitors.availabilityReason === 'lookup_failed'
+            ? 'Nearby comparison could not be loaded right now (lookup temporarily unavailable). This section is excluded from your score so you are not penalized.'
+            : competitors.availabilityReason === 'missing_location_or_category'
+              ? 'Nearby comparison is unavailable because this listing is missing coordinates or a primary category.'
+              : competitors.availabilityReason === 'insufficient_peer_metrics'
+                ? 'Nearby listings were found, but rating and review metrics were unavailable for comparison.'
+                : copy.nearbyEmpty}
         </p>
       ) : (
         <>
@@ -68,7 +75,11 @@ export function CompetitorRadar({
               <p className="tabular-nums mt-1 text-xl font-bold text-slate-950 dark:text-white">
                 {listing.rating ? `${listing.rating.toFixed(1)}★` : '—'}{' '}
                 <span className="text-sm font-normal text-slate-700 dark:text-slate-300">
-                  ({copy.nearbyAvg} {competitors.medianRating ?? '—'}★)
+                  ({copy.nearbyAvg} {competitors.medianRating ?? '—'}★
+                  {typeof competitors.ratingSampleCount === 'number'
+                    ? `, n=${competitors.ratingSampleCount}`
+                    : ''}
+                  )
                 </span>
               </p>
             </div>
@@ -79,7 +90,11 @@ export function CompetitorRadar({
               <p className="tabular-nums mt-1 text-xl font-bold text-slate-950 dark:text-white">
                 {listing.userRatingCount ?? 0}{' '}
                 <span className="text-sm font-normal text-slate-700 dark:text-slate-300">
-                  ({copy.nearbyAvg} {competitors.medianReviewCount ?? '—'})
+                  ({copy.nearbyAvg} {competitors.medianReviewCount ?? '—'}
+                  {typeof competitors.reviewCountSampleCount === 'number'
+                    ? `, n=${competitors.reviewCountSampleCount}`
+                    : ''}
+                  )
                 </span>
               </p>
             </div>

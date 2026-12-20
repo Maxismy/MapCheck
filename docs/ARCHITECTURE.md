@@ -67,7 +67,7 @@ Visible/
 │   │       ├── ShopDescriptionCard.tsx # 1,200+ template description + 4-photo guide
 │   │       └── theme.ts                # Score-band styles & WhatsApp/Maps share URL builders
 │   ├── lib/
-│   │   ├── audit/                # scoring-config.ts (SCORING_VERSION=1), scoring.ts, aeo.ts, actions.ts, review-themes.ts, report.ts
+│   │   ├── audit/                # scoring-config.ts (SCORING_VERSION=2), scoring.ts, aeo.ts, actions.ts, review-themes.ts, report.ts
 │   │   ├── config/               # env.ts (zod runtime validation) & site.ts (canonical public URL helper)
 │   │   ├── content/              # i18n-types.ts (`LANG_CODES`, `toBcp47Lang`), i18n.ts (7 langs), guides.ts, locales/, templates/
 │   │   ├── maps/link-resolver.ts # Google link parser, HTTPS short-link expansion & public DNS fallback
@@ -76,10 +76,11 @@ Visible/
 │   │   ├── security/             # Upstash/in-memory rate-limit.ts (HMAC-SHA256) & request-helpers.ts (`readBoundedJsonBody`, `?ref=`)
 │   │   ├── storage/              # safe-storage.ts (versioned local/session storage, 20-entry history)
 │   │   ├── theme/use-theme.ts    # SSR-safe Light/Dark theme hook
-│   │   ├── utils/calendar.ts     # Zero-backend Google Calendar URL & RFC 5545 .ics generator
-│   │   └── utils/cn.ts           # clsx + tailwind-merge helper
+│   │   ├── utils/calendar.ts     # Zero-backend Google Calendar URL & RFC 5545 .ics generator (hash-unique UID)
+│   │   ├── utils/cn.ts           # clsx + tailwind-merge helper
+│   │   └── utils/use-copy.ts     # Clipboard hook with visible selectable fallback
 │   ├── types/index.ts            # Shared TypeScript domain contracts
-│   └── __tests__/                # Vitest suites (9 suites, 72 tests covering AEO, resolver, scoring, security, providers, toolkit)
+│   └── __tests__/                # Vitest suites (10 suites, 82 tests covering hardening, AEO, resolver, scoring, security, providers, toolkit)
 ├── .env.example
 ├── .nvmrc
 ├── eslint.config.mjs
@@ -133,4 +134,4 @@ Visible/
 | `lucide-react` | Accessible SVG icon pack |
 | `qrcode` | Offline local QR data-URI generation for counter posters |
 | `zod` | Runtime API request validation |
-| `vitest` | Unit test runner (`9` suites, `72` tests) |
+| `vitest` | Unit test runner (`10` suites, `82` tests) |

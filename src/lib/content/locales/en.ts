@@ -48,7 +48,7 @@ const enLocale: LocaleBundle = {
     nearbyListingsPrefix: 'Nearby listings',
     qrTitle: 'Free Review Poster for Your Counter',
     qrSubtitle:
-      'Print this and keep it near your billing counter so happy customers can scan and leave a Google review.',
+      'Print this and keep it near your billing counter so every customer can scan and share an honest Google review.',
     qrPrintBtn: 'Print Review Poster',
     qrScanHint: 'Scan with phone camera to review us on Google Maps',
     qrDemoNote:
@@ -93,10 +93,10 @@ const enLocale: LocaleBundle = {
       'Enter your 10-digit Indian mobile number to build a clickable link for the Google Maps Website box.',
     waPhonePlaceholder: '98XXXXXXXX (10-digit mobile)',
     waInvalidPhoneHint: 'Enter a valid 10-digit Indian mobile number starting with 6–9.',
-    waAskReviewTitle: 'Send this review link to a happy customer',
+    waAskReviewTitle: 'Share this review link with a customer',
     waAskReviewBtn: 'Send on WhatsApp',
     waReviewMessageTemplate: (shopName, url) =>
-      `Namaste! Thank you for visiting ${shopName}. If you liked our service, please share a quick rating on Google Maps: ${url}`,
+      `Namaste! Thank you for visiting ${shopName}. We would appreciate your honest feedback on Google Maps: ${url}`,
     permClosedBadge: 'Permanently Closed',
     permClosedNotice:
       'This shop is marked Permanently Closed on Google Maps — customers cannot rely on this listing until you reopen it.',
@@ -199,7 +199,7 @@ const enLocale: LocaleBundle = {
     starterKitPrintBtn: 'Print 4-QR Starter Kit',
     aeoTitle: 'AI Search & Voice Readiness (AEO)',
     aeoSubtitle:
-      'Built free with zero AI keys: structured details and Q&As that help ChatGPT, Perplexity, and Google AI recommend your shop.',
+      'A transparent checklist of structured public details and draft Q&As (zero AI keys). Does not predict or guarantee AI search placement.',
     aeoScoreLabel: (score) => `AI Readiness: ${score}/100`,
     aeoPromptLabel: 'Example customer AI search',
     aeoFaqTitle: '5 Ready Customer Q&As (paste in Google Q&A or website)',
@@ -280,6 +280,26 @@ const enLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'Website box link:',
     createHelperDescPrefix: 'Shop Description:',
     createHelperCreateLinkPrefix: 'Create Link:',
+    aeoDraftBadge: 'Draft — confirm bracketed facts',
+    aboutDisclosures: {
+      sampleMode:
+        'Demo / Sample Mode is active ($0 local mode) — sample listing data is shown instead of live Google Places calls.',
+      publicLimits:
+        'Public Google Places data returns up to 5 top reviews and up to 10 visible photos.',
+      reviewsDisabled:
+        'Review samples are disabled in server settings; recency and review text themes are marked N/A rather than failed.',
+      privateMetrics:
+        'Owner review replies, total photo counts, and private search/call views are not exposed by the public API.',
+    },
+    footerNav: {
+      createListing: 'Create Listing',
+      guides: 'Guides',
+      howWeCalculate: 'How We Calculate',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      notAffiliated:
+        'MapCheck is an independent free utility — not affiliated with Google LLC.',
+    },
   },
   actions: {
     act_reopen_shop: {
@@ -325,11 +345,18 @@ const enLocale: LocaleBundle = {
         'Higher-resolution photos stay crisp on large phones and give a stronger first impression on Google Maps.',
     },
     act_get_reviews: {
-      title: 'Ask happy customers for Google reviews each week',
+      title: 'Invite all customers to share honest Google reviews',
       whatToDo:
-        'Print your Google review QR code at the billing counter or share the review link on WhatsApp right after a good order.',
+        'Place your Google review QR code at the billing counter or share the review link on WhatsApp so every customer can leave honest feedback.',
       whyItMatters:
-        'Both steady recent reviews and higher review counts help new customers choose you over nearby alternatives.',
+        'Steady, genuine feedback helps future visitors know what to expect before visiting.',
+    },
+    act_competitiveness: {
+      title: 'Close the visibility gap with nearby peers',
+      whatToDo:
+        'Compare what nearby listings display clearly (timings, photos, common feedback) and keep inviting every customer for honest reviews while addressing repeat complaints.',
+      whyItMatters:
+        'Customers comparing nearby places often check both star ratings and review volume. (Higher review counts do not guarantee ranking changes.)',
     },
     act_fix_rating: {
       title: 'Read your lowest-rated reviews and fix common complaints',
@@ -395,7 +422,7 @@ const enLocale: LocaleBundle = {
     whyItMatters:
       'Updated reviews confirm the right entrance pin for guests and delivery riders.',
   },
-  missingPhotosTitle: (n) => `Add ${n} more bright photos`,
+  missingPhotosTitle: (n) => `Add ${n} more bright photo${n === 1 ? '' : 's'}`,
   reviewGoalSuffix: (t) => ` (next goal: ${t}+ reviews)`,
   whatsappHeader: (n, s) => `*MapCheck Shop Score for ${n}: ${s}/100*`,
   whatsappSub: 'Top steps to get more customers:',

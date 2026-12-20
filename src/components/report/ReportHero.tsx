@@ -119,10 +119,24 @@ export function ReportHero({ report, lang, onReset }: ReportHeroProps) {
 
   useEffect(() => {
     if (isPermClosed) return;
-    if (saveBoundedScoreHistory(report.dataSource, report.listing.placeId, report.overallScore)) {
+    const generatedAtMs = Date.parse(report.generatedAt);
+    if (
+      saveBoundedScoreHistory(
+        report.dataSource,
+        report.listing.placeId,
+        report.overallScore,
+        Number.isFinite(generatedAtMs) ? generatedAtMs : undefined,
+      )
+    ) {
       window.dispatchEvent(new Event(HISTORY_EVENT));
     }
-  }, [report.dataSource, report.listing.placeId, report.overallScore, isPermClosed]);
+  }, [
+    report.dataSource,
+    report.listing.placeId,
+    report.overallScore,
+    report.generatedAt,
+    isPermClosed,
+  ]);
 
   useEffect(() => {
     return () => {

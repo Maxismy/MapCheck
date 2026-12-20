@@ -110,7 +110,7 @@ describe('Google Places contract fixtures -> scoring regressions', () => {
     }));
 
     const scored = scoreListing(listing, competitors, Date.parse('2026-12-01T00:00:00Z'));
-    expect(SCORING_VERSION).toBe(1);
+    expect(SCORING_VERSION).toBe(2);
     expect(scored.categoryBucket).toBe('eatery');
     expect(scored.overallScore).toBeGreaterThanOrEqual(75);
     expect(scored.scoreBand).toBe('good');

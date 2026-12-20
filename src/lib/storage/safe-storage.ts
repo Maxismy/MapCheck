@@ -48,38 +48,55 @@ export function safeSet(key: string, value: unknown): boolean {
 export interface ScoreHistoryEntry {
   currentScore: number;
   prevScore?: number;
+  prevCheckedAt?: number;
   checkedAt: number;
 }
 
 /**
  * Stores a bounded (max 20) derived score snapshot history on-device,
  * pruning oldest entries so browser storage stays tiny.
+ * Preserves the prior distinct score across rerenders, reloads, and unchanged repeat scans.
  */
 export function saveBoundedScoreHistory(
   dataSource: string,
   placeId: string,
   score: number,
-  now = Date.now(),
+  checkedAtMs = Date.now(),
 ): ScoreHistoryEntry | null {
   if (typeof window === 'undefined') return null;
 
+  const validCheckedAt = Number.isFinite(checkedAtMs) ? checkedAtMs : Date.now();
   const targetKey = `${HISTORY_PREFIX}${dataSource}_${placeId}`;
   const existing = safeGet<ScoreHistoryEntry | null>(targetKey, null);
 
   let next: ScoreHistoryEntry;
   if (!existing) {
-    next = { currentScore: score, checkedAt: now };
-  } else if (now - existing.checkedAt > 15_000 || existing.currentScore !== score) {
+    next = { currentScore: score, checkedAt: validCheckedAt };
+  } else if (validCheckedAt <= existing.checkedAt) {
+    // Same report or older snapshot (e.g. rerender or session reload) — leave history intact
+    return existing;
+  } else if (existing.currentScore !== score) {
     next = {
       prevScore: existing.currentScore,
+      prevCheckedAt: existing.checkedAt,
       currentScore: score,
-      checkedAt: now,
+      checkedAt: validCheckedAt,
     };
   } else {
-    return existing;
+    // Genuinely newer scan with the same score — update checkedAt while preserving prevScore
+    next = {
+      ...(existing.prevScore !== undefined ? { prevScore: existing.prevScore } : {}),
+      ...(existing.prevCheckedAt !== undefined
+        ? { prevCheckedAt: existing.prevCheckedAt }
+        : {}),
+      currentScore: score,
+      checkedAt: validCheckedAt,
+    };
   }
 
-  safeSet(targetKey, next);
+  if (!safeSet(targetKey, next)) {
+    return existing ?? next;
+  }
 
   // Enforce cap across mapcheck_history_* entries by evicting oldest checkedAt
   try {

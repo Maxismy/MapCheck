@@ -235,7 +235,7 @@ export function WizardDetailsCard({
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    {copy.copyBtn}
+                    Copy Link
                   </>
                 )}
               </button>

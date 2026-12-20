@@ -129,16 +129,40 @@ export default function HowWeCalculatePage() {
         <h2 className="text-lg font-bold text-slate-950 dark:text-slate-50">
           4. Scoring Changelog
         </h2>
-        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700 dark:border-emerald-950 dark:bg-[#0c1412] dark:text-slate-300">
-          <p className="font-bold text-slate-950 dark:text-slate-50">
-            Version 1 (`SCORING_VERSION = {SCORING_VERSION}`)
-          </p>
-          <p className="mt-1 leading-relaxed">
-            Introduced distance-ranked 1 km competitor sets, smooth linear rating interpolation,
-            staged review targets (`10 → 25 → 50 → 100 → 200`), zero-review complaint guard, N/A
-            high-volume recency, `primaryTypeDisplayName` fallback for niche Indian shop
-            categories, and excluded-section renormalization.
-          </p>
+        <div className="mt-3 space-y-3">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/35 dark:text-slate-200">
+            <p className="font-bold text-slate-950 dark:text-slate-50">
+              Version {SCORING_VERSION} (Current)
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Treats missing business status as unknown (N/A) instead of operational, bounds review
+              recency against the evaluation timestamp (rejecting future dates), distinguishes
+              nearby lookup failures from no matches or missing peer metrics, evaluates rating and
+              review peer checks independently with sample sizes, notes when review samples are
+              disabled by configuration, and centralizes all weights/thresholds in
+              <code className="mx-1 rounded bg-white/80 px-1 py-0.5 text-xs dark:bg-slate-900">
+                scoring-config.ts
+              </code>
+              .
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700 dark:border-emerald-950 dark:bg-[#0c1412] dark:text-slate-300">
+            <p className="font-bold text-slate-950 dark:text-slate-50">
+              Version 1
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Introduced distance-ranked 1 km competitor sets, smooth linear rating interpolation,
+              staged review targets (
+              <code className="rounded bg-white/80 px-1 py-0.5 text-xs dark:bg-slate-900">
+                10 → 25 → 50 → 100 → 200
+              </code>
+              ), zero-review complaint guard, N/A high-volume recency,{' '}
+              <code className="rounded bg-white/80 px-1 py-0.5 text-xs dark:bg-slate-900">
+                primaryTypeDisplayName
+              </code>{' '}
+              fallback for niche Indian shop categories, and excluded-section renormalization.
+            </p>
+          </div>
         </div>
       </section>
     </StaticPageShell>

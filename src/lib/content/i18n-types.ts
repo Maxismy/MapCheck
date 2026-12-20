@@ -259,6 +259,21 @@ export interface UiCopySet {
   createHelperWebsitePrefix: string;
   createHelperDescPrefix: string;
   createHelperCreateLinkPrefix: string;
+  aeoDraftBadge: string;
+  aboutDisclosures: {
+    sampleMode: string;
+    publicLimits: string;
+    reviewsDisabled: string;
+    privateMetrics: string;
+  };
+  footerNav: {
+    createListing: string;
+    guides: string;
+    howWeCalculate: string;
+    privacy: string;
+    terms: string;
+    notAffiliated: string;
+  };
 }
 
 export interface LocaleBundle {

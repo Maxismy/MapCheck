@@ -200,7 +200,7 @@ const hinglishLocale: LocaleBundle = {
     starterKitPrintBtn: '4-QR Starter Kit Print Karein',
     aeoTitle: 'AI Search & Voice Readiness (AEO)',
     aeoSubtitle:
-      'Bina kisi AI key ke free bana: sahi details aur Q&As jo ChatGPT, Perplexity aur Google AI ko aapki shop suggest karne mein madad karte hain.',
+      'Bina AI key ke structured public details aur draft Q&As ki checklist. Yeh AI search ranking ki guarantee nahi deta.',
     aeoScoreLabel: (score) => `AI Readiness: ${score}/100`,
     aeoPromptLabel: 'Customer AI search example',
     aeoFaqTitle: '5 Ready Customer Q&As (Google Q&A ya website mein daalein)',
@@ -281,6 +281,26 @@ const hinglishLocale: LocaleBundle = {
     createHelperWebsitePrefix: 'Website box link:',
     createHelperDescPrefix: 'Dukaan Description:',
     createHelperCreateLinkPrefix: 'Create Link:',
+    aeoDraftBadge: 'Draft — bracket wali details confirm karein',
+    aboutDisclosures: {
+      sampleMode:
+        'Demo / Sample Mode chalu hai ($0 mode) — asli Google data ki jagah sample data dikhaya ja raha hai.',
+      publicLimits:
+        'Public Google Places data mein sirf 5 top reviews aur 10 photos tak hi milte hain.',
+      reviewsDisabled:
+        'Server settings mein review samples band hain; isliye recency aur review themes ko N/A dikhaya gaya hai.',
+      privateMetrics:
+        'Owner replies, total photo count, aur search/call views public API mein nahi milte.',
+    },
+    footerNav: {
+      createListing: 'Nayi Listing Banayein',
+      guides: 'Guides',
+      howWeCalculate: 'Score Kaise Banta Hai',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      notAffiliated:
+        'MapCheck ek free independent tool hai — Google LLC se juda nahi hai.',
+    },
   },
   actions: {
     act_reopen_shop: {
@@ -326,11 +346,18 @@ const hinglishLocale: LocaleBundle = {
         'Saaf photo aapki shop ko professional aur bharosemand dikhati hai.',
     },
     act_get_reviews: {
-      title: 'Har hafte khush grahakon se genuine Google reviews maangein',
+      title: 'Sabhi customers ko honest Google review ke liye invite karein',
       whatToDo:
-        'Billing counter par MapCheck ka Review QR poster lagayein aur khush customer ko WhatsApp link bhejein.',
+        'Billing counter par MapCheck ka Review QR poster lagayein ya WhatsApp link share karein taaki har customer apna saccha anubhav likh sake.',
       whyItMatters:
-        'Naye aur lagataar reviews aane se Google aapko upar rank karta hai.',
+        'Lagataar aur genuine reviews se naye customers ko sahi jankari milti hai. (Sirf review number se ranking guarantee nahi hoti.)',
+    },
+    act_competitiveness: {
+      title: 'Aas-paas ki shops ke muqable apna gap kam karein',
+      whatToDo:
+        'Dekhein ki padosi shops ke photos, timings aur review feedback kaise hain, aur har customer ko honest review ka link dein.',
+      whyItMatters:
+        'Grahak aas-paas ki shops ki rating aur reviews dekhkar chunav karte hain. (Zyada reviews se ranking guarantee nahi hoti.)',
     },
     act_fix_rating: {
       title: 'Kam star wale reviews padhein aur mukhya dikkat theek karein',
