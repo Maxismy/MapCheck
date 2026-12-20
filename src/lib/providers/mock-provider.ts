@@ -202,33 +202,6 @@ const MOCK_BUNDLES: Record<string, MockBundle> = {
   },
 };
 
-export const MOCK_SAMPLE_PRESETS = [
-  {
-    id: 'mock_demo-chai',
-    label: 'Tea Stall / Cafe',
-    url: 'https://maps.app.goo.gl/demo-chai',
-    subtitle: 'Missing website, 2 photos',
-  },
-  {
-    id: 'mock_demo-kirana',
-    label: 'Kirana Store',
-    url: 'https://maps.app.goo.gl/demo-kirana',
-    subtitle: 'Needs hours, photos & reviews',
-  },
-  {
-    id: 'mock_demo-society',
-    label: 'Housing Society',
-    url: 'https://maps.app.goo.gl/demo-society',
-    subtitle: 'Tests N/A-aware scoring',
-  },
-  {
-    id: 'mock_demo-salon',
-    label: 'Top-Rated Salon',
-    url: 'https://maps.app.goo.gl/demo-salon',
-    subtitle: 'Strong profile benchmark',
-  },
-] as const;
-
 export class MockDataProvider implements PlacesDataProvider {
   readonly source = 'mock' as const;
 

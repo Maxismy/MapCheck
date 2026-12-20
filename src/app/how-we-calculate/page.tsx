@@ -152,9 +152,15 @@ export default function HowWeCalculatePage() {
             </p>
             <p className="mt-1 leading-relaxed">
               Introduced distance-ranked 1 km competitor sets, smooth linear rating interpolation,
-              staged review targets (`10 → 25 → 50 → 100 → 200`), zero-review complaint guard, N/A
-              high-volume recency, `primaryTypeDisplayName` fallback for niche Indian shop
-              categories, and excluded-section renormalization.
+              staged review targets (
+              <code className="rounded bg-white/80 px-1 py-0.5 text-xs dark:bg-slate-900">
+                10 → 25 → 50 → 100 → 200
+              </code>
+              ), zero-review complaint guard, N/A high-volume recency,{' '}
+              <code className="rounded bg-white/80 px-1 py-0.5 text-xs dark:bg-slate-900">
+                primaryTypeDisplayName
+              </code>{' '}
+              fallback for niche Indian shop categories, and excluded-section renormalization.
             </p>
           </div>
         </div>
